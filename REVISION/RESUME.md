@@ -24,9 +24,9 @@ comes from, see `PROVENANCE.md`.
 - 2026-11-29: realistic-scene check prepared (`results_v2/PHOTO_CHECK.md`): photo scenes, colour tracker
   (validity amendment 4), CPU positive control passed. Pilot 1 ran and was checked the same day: the prompt
   word "large" made Wan2.2-A14B (and sometimes DynamiCrafter and Cosmos) add a big ball, so the prompt was
-  amended (amendment 5, "a blue ball …") and pilot 1 moved to `runs/photo_{text,frame}_pilot1`. Next: `bash
-  slurm/v2/submit_sweep.sh photo_pilot` again (~4.2 GPU-h), check it, then `submit_sweep.sh photo` (~12.8
-  GPU-h). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
+  amended (amendment 5, "a blue ball …") and pilot 1 moved to `runs/photo_{text,frame}_pilot1`. Pilot 2 ran
+  and was checked (Wan2.2 21/28 valid; see PHOTO_CHECK.md "Pilot 2"). Next: `bash slurm/v2/submit_sweep.sh
+  photo` (~12.8 GPU-h), then analyse per PHOTO_CHECK.md (plus the fit-window shape sensitivity). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
   not yet chosen.
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 

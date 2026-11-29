@@ -139,6 +139,42 @@ falling in a room …, realistic video" (text) and "a blue ball moving under gra
 (frame). Nothing else changes. The pilot is redone in full (same task files, all five rows, ~4.2 GPU-h as
 estimated below). Whether LTX-2's freezing and DynamiCrafter's frame-0 shift persist is read from the redo.
 
+## Pilot 2 (amended prompt, 2026-11-29)
+
+Jobs 484847 (A100) and 484848 (H200): all five rows, 28 clips each, no generation error, every record carries the
+amended prompt. Checked as for pilot 1; again no slope, ρ or PRE was computed.
+
+| row | valid | structured twins valid | frozen ball | ball lost | two or more mask objects |
+|---|---|---|---|---|---|
+| DynamiCrafter | 6/28 | 7/28 | 4/28 | 0/28 | 14/28 |
+| Wan2.2-A14B | 21/28 | 28/28 | 0/28 | 1/28 | 1/28 |
+| LTX-2 text | 5/28 | 19/28 | 11/28 | 12/28 | 2/28 |
+| Cosmos-Predict2-2B | 4/28 | 10/28 | 0/28 | 2/28 | 14/28 |
+| LTX-2 frame | 14/28 | 9/28 | 0/28 | 5/28 | 2/28 |
+
+"Ball lost": the colour mask is empty in at least one frame after frame 0.
+
+- Wan2.2-A14B: the giant ball is gone (no clip's mask grows more than 4×); the ball falls, lands and bounces. Five
+  of the six invalid_shape clips are in room 3, where the ball lands and rolls onto the perspective tile floor,
+  below the floor line; the mask ignores those rows (amendment 4), so the ball's area drops and the size check
+  fails. Their flights fit with R² ≥ 0.99.
+- DynamiCrafter still adds balls (every room-1 clip) or grows the ball as if it approached the camera (room 2,
+  and some room-0 clips); room 3 is clean (5/7 valid).
+- LTX-2 (text) freezes the ball (all of room 2) or lets it vanish (most of room 1); room 3 gives 4/7 valid.
+- Cosmos-Predict2-2B keeps the ball near its start; in the textured rooms (1 and 3) small blue specks appear on
+  the wall and count as extra mask objects.
+- LTX-2 (frame) gives real flights; its failures are blurred or vanishing balls at high g and bounces.
+
+Decisions for the main run, fixed now, before any main-run photo clip exists:
+- No further amendment. The labels keep the unchanged whole-clip shape check, as in every other run. A variant
+  that checks shape only on the frames the fit uses (before floor contact) is reported as a sensitivity. On the
+  pilot it changes 5 labels, all Wan2.2-A14B room-3 landings (invalid_shape → valid), and no other row.
+- All four text models and the LTX-2 frame row are run in full, as planned. Dropping a model now, after seeing
+  pilot labels, would select on the outcome. At the pilot's rates, DynamiCrafter, LTX-2 (text) and Cosmos would
+  fall under reading rule 3 (valid rate below 25 %: report the rate and the failure labels, not the slope). The
+  pilot has one noise seed, so its rates are rough: DynamiCrafter's structured twins are 7/28 valid here, but
+  67/112 over the full structured design.
+
 ## Reading rules (fixed now)
 
 Baseline, structured scenes (`results_v2/main_text_analysis.json`, projectile, same 112-clip design):

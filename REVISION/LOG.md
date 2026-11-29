@@ -627,3 +627,15 @@ structured twins). Full table and notes: `results_v2/PHOTO_CHECK.md`, "Amendment
   and their structured twins).
 - Next: `bash slurm/v2/submit_sweep.sh photo_pilot` again (same task files, ~4.2 GPU-h), check it, then
   `submit_sweep.sh photo`.
+
+## 2026-11-29 (evening) — photo pilot 2 checked; main photo run cleared
+
+Pilot 2 (jobs 484847 A100, 484848 H200; amended prompt in every record): 140 clips, no generation error. Valid:
+DynamiCrafter 6/28, Wan2.2-A14B 21/28 (1/28 in pilot 1), LTX-2 text 5/28, Cosmos 4/28, LTX-2 frame 14/28. The giant
+ball is gone. Remaining failures are model behaviour seen in the frames: DynamiCrafter adds or enlarges balls,
+LTX-2 (text) freezes or loses the ball, Cosmos keeps it near its start with blue specks on textured walls. One
+measurement interaction: Wan2.2's room-3 landings roll onto the perspective floor below the floor line, where
+the mask ignores pixels, so 5 clips fail the size check although their flights fit (R² ≥ 0.99). Decided before
+the main run (`PHOTO_CHECK.md`, "Pilot 2"): no further amendment; a fit-window shape check is reported as a
+sensitivity; all five rows run in full. No slope, ρ or PRE computed. Registry: `build_photo_pilot2()`.
+Next: `bash slurm/v2/submit_sweep.sh photo` (~12.8 GPU-h).

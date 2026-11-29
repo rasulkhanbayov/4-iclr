@@ -2221,6 +2221,7 @@ def build_photo_reports():
     add(D, a, "0.4", lambda: gh()["ltx2"][1], RS, "84 x median s / 3600, ltx2 text", kind="approx", tol=0.1)
     add(D, a, "17", lambda: sum(v[0] + v[1] for v in gh().values()), RS, "pilot + main", kind="approx", tol=0.5)
     build_photo_pilot1()
+    build_photo_pilot2()
 
 
 # pilot 1 (old wording "a large blue rubber ball"), archived for amendment 5
@@ -2231,12 +2232,24 @@ PILOT1 = {"dynamicrafter": ("photo_text_pilot1", "dynamicrafter", "main_text"),
           "ltx2_frame": ("photo_frame_pilot1", "ltx2", "main_frame")}
 
 
-@functools.lru_cache(None)
+# pilot 2 (amended prompt): the noise-seed-1000 clips of the main photo runs
+PILOT2 = {"dynamicrafter": ("photo_text", "dynamicrafter", "main_text"),
+          "wan": ("photo_text", "wan22_i2v_a14b", "main_text"),
+          "ltx2_text": ("photo_text", "ltx2", "main_text"),
+          "cosmos": ("photo_text", "cosmos2_2b", "main_text"),
+          "ltx2_frame": ("photo_frame", "ltx2", "main_frame")}
+
+
 def pilot1(row):
-    """Pilot-1 records of one row, their structured twins (same theta, scene, noise) and frame-0 offsets
-    (blob centroid in generated frame 0 vs the rendered start position, analysis px)."""
-    run, m, base = PILOT1[row]
-    P = recs(run, m, rescored=False)
+    return pilot_rows(1, row)
+
+
+@functools.lru_cache(None)
+def pilot_rows(which, row):
+    """Pilot records (noise seed 1000) of one row, their structured twins (same theta, scene, noise) and frame-0
+    offsets (blob centroid in generated frame 0 vs the rendered start position, analysis px)."""
+    run, m, base = (PILOT1 if which == 1 else PILOT2)[row]
+    P = [r for r in recs(run, m, rescored=False) if r["noise_seed"] == 1000]
     key = lambda r: (float(r["theta"]), r["scene_seed"], r["noise_seed"])
     B = {key(r): r for r in recs(base, m) if r["system"] == "projectile"}
     T = [B[key(r)] for r in P]
@@ -2326,6 +2339,71 @@ def build_photo_pilot1():
         kind="approx", tol=0.1)
 
 
+def build_photo_pilot2():
+    D = PHOTO_DOC
+    src = lambda row: (f"runs/{PILOT2[row][0]}/{PILOT2[row][1]}/clips_shard*.jsonl (noise seed 1000); twins "
+                       f"runs/{PILOT2[row][2]}/{PILOT2[row][1]}/clips_rescored.jsonl")
+    P = lambda row: pilot_rows(2, row)[0]
+    found = lambda r: all(v is not None and v >= 0 for v in r["blob_cx"])
+    add(D, "Jobs 484847 (A100) and 484848 (H200): all five rows, 28 clips each, no generation error, every record carries the",
+        "amended prompt in every record", lambda: all(
+            r["prompt"].startswith("a blue ball") for row in PILOT2 for r in P(row)), "pilot-2 rows", "prompt field",
+        kind="claim")
+    for anchor, row, nv, nt, nf, nl, nm in [("| DynamiCrafter | 6/28 |", "dynamicrafter", 6, 7, 4, 0, 14),
+                                            ("| Wan2.2-A14B | 21/28 |", "wan", 21, 28, 0, 1, 1),
+                                            ("| LTX-2 text | 5/28 |", "ltx2_text", 5, 19, 11, 12, 2),
+                                            ("| Cosmos-Predict2-2B | 4/28 |", "cosmos", 4, 10, 0, 2, 14),
+                                            ("| LTX-2 frame | 14/28 |", "ltx2_frame", 14, 9, 0, 5, 2)]:
+        add(D, anchor, "28", lambda row=row: len(P(row)), src(row), "pilot-2 clips", kind="int")
+        add(D, anchor, str(nv), lambda row=row: sum(r["label"] == "valid" for r in P(row)), src(row), "label == valid",
+            kind="int")
+        add(D, anchor, str(nt), lambda row=row: sum(t["label"] == "valid" for t in pilot_rows(2, row)[1]), src(row),
+            "twins, rescored label == valid", kind="int")
+        add(D, anchor, str(nf), lambda row=row: sum(r["static"] and found(r) for r in P(row)), src(row),
+            "static flag and ball found in every frame", kind="int")
+        add(D, anchor, str(nl), lambda row=row: sum(not found(r) for r in P(row)), src(row),
+            "blob tracker empty (-1) in some frame", kind="int")
+        add(D, anchor, str(nm), lambda row=row: sum(r["max_components"] >= 2 for r in P(row)), src(row),
+            "max_components >= 2", kind="int")
+    a = "- Wan2.2-A14B: the giant ball is gone (no clip's mask grows more than 4×); the ball falls, lands and bounces. Five"
+    add(D, a, "4", lambda: max(r["max_area_ratio"] for r in P("wan")), src("wan"), "max max_area_ratio", kind="lt")
+    shp = lambda: [r for r in P("wan") if r["label"] == "invalid_shape"]
+    add(D, a, "Five", lambda: sum(r["scene_seed"] == 3 for r in shp()), src("wan"), "invalid_shape clips in room 3",
+        kind="int")
+    a = "  of the six invalid_shape clips are in room 3, where the ball lands and rolls onto the perspective tile floor,"
+    add(D, a, "six", lambda: len(shp()), src("wan"), "invalid_shape clips", kind="int")
+    a = "  fails. Their flights fit with R² ≥ 0.99."
+    add(D, a, "0.99", lambda: min(r["r2"] for r in shp() if r["scene_seed"] == 3), src("wan"),
+        "min R² of the room-3 invalid_shape clips", kind="ge")
+    a = "  and some room-0 clips); room 3 is clean (5/7 valid)."
+    add(D, a, "5/7", lambda: [r["label"] for r in P("dynamicrafter") if r["scene_seed"] == 3].count("valid") == 5
+        and [r["max_components"] >= 2 for r in P("dynamicrafter") if r["scene_seed"] == 1] == [True] * 7,
+        src("dynamicrafter"), "room-3 valid; every room-1 clip has max_components >= 2", kind="claim")
+    a = "- LTX-2 (text) freezes the ball (all of room 2) or lets it vanish (most of room 1); room 3 gives 4/7 valid."
+    add(D, a, "room 2 all frozen, room 1 6/7 lost, room 3 4/7 valid", lambda: (
+        all(r["static"] and found(r) for r in P("ltx2_text") if r["scene_seed"] == 2)
+        and sum(not found(r) for r in P("ltx2_text") if r["scene_seed"] == 1) == 6
+        and sum(r["label"] == "valid" for r in P("ltx2_text") if r["scene_seed"] == 3) == 4),
+        src("ltx2_text"), "per-room counts", kind="claim")
+    a = "- Cosmos-Predict2-2B keeps the ball near its start; in the textured rooms (1 and 3) small blue specks appear on"
+    add(D, a, "near its start; specks in rooms 1 and 3", lambda: "; ".join(
+        f"room {s_}: median vertical track range "
+        f"{np.median([np.ptp([v for v in r['blob_cy'] if v is not None and v >= 0]) for r in P('cosmos') if r['scene_seed'] == s_ and found(r)]):.0f} px, "
+        f"clips with >= 2 mask objects {sum(r['max_components'] >= 2 for r in P('cosmos') if r['scene_seed'] == s_)}/7"
+        for s_ in range(4)), src("cosmos"), "per room; last frames inspected", kind="qual")
+    a = "- LTX-2 (frame) gives real flights; its failures are blurred or vanishing balls at high g and bounces."
+    add(D, a, "real flights", lambda: f"valid {sum(r['label'] == 'valid' for r in P('ltx2_frame'))}/28, lost "
+        f"{sum(not found(r) for r in P('ltx2_frame'))}/28", src("ltx2_frame"), "last frames inspected", kind="qual")
+    a = "  pilot it changes 5 labels, all Wan2.2-A14B room-3 landings (invalid_shape → valid), and no other row."
+    add(D, a, "5", None, "scratch window_shape.py on the pilot-2 videos (shape_stats on frames before contact_index), "
+        "2026-11-29", "not saved; to be run on the main data by a registered script", kind="unarchived")
+    a = "  pilot has one noise seed, so its rates are rough: DynamiCrafter's structured twins are 7/28 valid here, but"
+    add(D, a, "7/28", lambda: sum(t["label"] == "valid" for t in pilot_rows(2, "dynamicrafter")[1]) == 7,
+        src("dynamicrafter"), "twins valid", kind="claim")
+    add(D, "  67/112 over the full structured design.", "67", lambda: J("v2", "main_text_analysis.json")["results"][
+        "dynamicrafter/projectile"]["n_valid"], "results_v2/main_text_analysis.json", "n_valid", kind="int")
+
+
 def main():
     ap = argparse.ArgumentParser()
     for k in ("v1", "v2", "runs", "logs_v1", "logs_v2", "prov"):
@@ -2384,3 +2462,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
