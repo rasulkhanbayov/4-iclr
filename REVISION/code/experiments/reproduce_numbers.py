@@ -68,7 +68,8 @@ DATA = dict(
 CODE_FILES = ["physweep_metrics.py", "physweep/metrics_v3.py", "physweep/decomposition.py", "physweep/validity.py",
               "physweep/fits.py", "physweep/runio.py", "physweep/render.py", "physweep/generators.py",
               "physweep/configs/systems.yaml", "experiments/e2_extrapolation.py", "experiments/v2_analyze.py",
-              "experiments/reproduce_numbers.py"]
+              "experiments/reproduce_numbers.py", "physweep/photo.py", "physweep/configs/photo_scenes.yaml",
+              "physweep/configs/photo_assets.json", "experiments/v2_photo_control.py"]
 
 _USED: dict[str, set] = collections.defaultdict(set)    # entry id -> input files
 _CLIPS: dict[str, list] = collections.defaultdict(list)  # entry id -> clip keys aggregated
@@ -2078,6 +2079,253 @@ def recompute_v2():
     return out
 
 
+# =============================================================================
+# Photo-scene check (results_v2/PHOTO_CHECK.md, 2026-11-29)
+# =============================================================================
+PHOTO_DOC = "results_v2/PHOTO_CHECK.md"
+PHOTO_SRC = "results_v2/photo_control.json (experiments/v2_photo_control.py)"
+
+
+def photo_ctl():
+    return J("v2", "photo_control.json")
+
+
+@functools.lru_cache(None)
+def photo_regression():
+    """Re-run the structured/minimal/shaded positive control in memory with the current code; count rows of
+    results_v2/positive_control.json whose theta_hat, R2 or label differ."""
+    pc = module(os.path.join(CODE_DIR, "experiments", "v2_positive_control.py"), "v2_positive_control_reg")
+    from physweep.validity import centroid_track_above, classify, shape_stats
+    rows = J("v2", "positive_control.json")["rows"]
+    bad = 0
+    for r in rows:
+        fr = pc.simulate(r["system"], r["theta"], r["seed"], r["style"])
+        stt = shape_stats(fr)
+        cx, cy = centroid_track_above(fr, stt["ground_row0"])
+        hat, r2 = pc.fit(r["system"], cx, cy)
+        lab = classify(r["system"], stt, hat if np.isfinite(hat) else None, r2)
+        h = float(hat) if np.isfinite(hat) else None
+        same_hat = (h is None and r["theta_hat"] is None) or (h is not None and r["theta_hat"] is not None
+                                                                and abs(h - r["theta_hat"]) < 1e-9)
+        bad += not (same_hat and abs(float(r2) - r["r2"]) < 1e-9 and lab["label"] == r["label"])
+    return len(rows), bad
+
+
+@functools.lru_cache(None)
+def gen_hours():
+    """Median generation seconds per clip in the main runs x the photo clip counts (pilot 28, main 84 per row)."""
+    med = {m: float(np.median([x["gen_seconds"] for x in ok_recs("main_text", m) if x.get("gen_seconds")]))
+           for m in FRAME_MODELS}
+    med["ltx2_frame"] = float(np.median([x["gen_seconds"] for x in ok_recs("main_frame", "ltx2") if x.get("gen_seconds")]))
+    return {k: (28 * v / 3600, 84 * v / 3600) for k, v in med.items()}
+
+
+def build_photo_reports():
+    D = PHOTO_DOC
+    pooled = lambda: photo_ctl()["results"]["pooled"]
+    per = lambda: photo_ctl()["results"]["per_model"]
+    inj = lambda: photo_ctl()["results"]["injection"]
+    # ---- fixed before data --------------------------------------------------------------------
+    from physweep import validity as V
+    a = "- Validity amendment 4 (`physweep/validity.py`): for style \"photo\" only, the object mask is hue in [190°, 265°],"
+    add(D, a, "190", lambda: V.PHOTO_HUE[0], "physweep/validity.py PHOTO_HUE", "code constant")
+    add(D, a, "265", lambda: V.PHOTO_HUE[1], "physweep/validity.py PHOTO_HUE", "code constant")
+    a = "saturation ≥ 0.40, value ≥ 0.12, rows at or below the floor line ignored."
+    add(D, a, "0.40", lambda: V.PHOTO_S_MIN, "physweep/validity.py PHOTO_S_MIN", "code constant")
+    add(D, a, "0.12", lambda: V.PHOTO_V_MIN, "physweep/validity.py PHOTO_V_MIN", "code constant")
+    from physweep.design import build_design
+    dz = lambda: build_design(["projectile"], 4, 4, "photo", "text")
+    a = "- Design: projectile, 7 g values (5, 7, 9.8, 12, 15 in range; 1.6 and 25 out of range) × 4 rooms (scene seeds"
+    add(D, a, "7", lambda: len({r["theta"] for r in dz()}), "physweep/design.build_design(['projectile'], 4, 4, 'photo')",
+        "distinct theta", kind="int")
+    add(D, a, "{1.6, 5, 7, 9.8, 12, 15, 25}", lambda: sorted({r["theta"] for r in dz()}) == [1.6, 5, 7, 9.8, 12, 15, 25],
+        "same", "theta set", kind="claim")
+    a = "0–3) × 4 noise seeds (1000–1003) = 112 clips per model, the same design and clip keys as `main_text`'s"
+    add(D, a, "112", lambda: len(dz()), "same", "rows", kind="int")
+    add(D, a, "same (system, theta, scene, noise) keys as main_text projectile",
+        lambda: {(r["theta"], r["scene_seed"], r["noise_seed"]) for r in dz()} ==
+                {(x["theta"], x["scene_seed"], x["noise_seed"]) for x in recs("main_text", "ltx2") if x["system"] == "projectile"},
+        "build_design vs runs/main_text/ltx2", "set equality of (theta, scene, noise)", kind="claim")
+    # ---- positive control ---------------------------------------------------------------------
+    a = "| pooled | 144 | 144 | 0.0016 [0.0014, 0.0018] | 0.9969 [0.9964, 0.9975] | 0 | 0 | 1.02 px |"
+    add(D, a, "144", lambda: pooled()["n"], PHOTO_SRC, "results.pooled.n", kind="int")
+    add(D, a, "144 valid", lambda: pooled()["n_valid"] == 144, PHOTO_SRC, "results.pooled.n_valid", kind="claim")
+    for i, v in enumerate(("0.0016", "0.0014", "0.0018")):
+        add(D, a, v, lambda i=i: pooled()["PRE_in"][i], PHOTO_SRC, f"results.pooled.PRE_in[{i}] (bootstrap_ci, 1000)")
+    for i, v in enumerate(("0.9969", "0.9964", "0.9975")):
+        add(D, a, v, lambda i=i: pooled()["slope_in"][i], PHOTO_SRC, f"results.pooled.slope_in[{i}]")
+    add(D, a, "floor 0, stray 0", lambda: pooled()["max_abs_ground_offset"] == 0 and pooled()["stray_mask_px"] == 0,
+        PHOTO_SRC, "max |ground_row0 - 232| and stray mask pixels", kind="claim")
+    add(D, a, "1.02", lambda: pooled()["max_track_err_px"], PHOTO_SRC, "max |blob centroid - true centre| (analysis px)")
+    a = "| each model's canvas | 36 | 36 | 0.0013–0.0017 | 0.9964–0.9972 | 0 | 0 | ≤ 1.02 px |"
+    add(D, a, "36", lambda: {v["n"] for v in per().values()} == {36} and 36, PHOTO_SRC, "per_model n", kind="int")
+    add(D, a, "36 valid each", lambda: all(v["n_valid"] == 36 and v["PASS"] for v in per().values()), PHOTO_SRC,
+        "per_model n_valid and PASS", kind="claim")
+    add(D, a, "0.0013", lambda: min(v["PRE_in"][0] for v in per().values()), PHOTO_SRC, "min per-model PRE_in")
+    add(D, a, "0.0017", lambda: max(v["PRE_in"][0] for v in per().values()), PHOTO_SRC, "max per-model PRE_in")
+    add(D, a, "0.9964", lambda: min(v["slope_in"][0] for v in per().values()), PHOTO_SRC, "min per-model slope_in")
+    add(D, a, "0.9972", lambda: max(v["slope_in"][0] for v in per().values()), PHOTO_SRC, "max per-model slope_in")
+    add(D, a, "1.02", lambda: max(v["max_track_err_px"] for v in per().values()), PHOTO_SRC, "max track error", kind="le")
+    a = "photo checks (floor found within 1 px, no mask pixels away from the ball). The slope sits 0.3 % below 1 with"
+    add(D, a, "0.3", lambda: 100 * (1 - pooled()["slope_in"][0]), PHOTO_SRC, "100 x (1 - pooled slope_in)")
+    add(D, "an interval that excludes 1; the structured control has no such offset.", "excludes 1",
+        lambda: pooled()["slope_in"][2] < 1, PHOTO_SRC, "upper CI < 1", kind="claim")
+    # ---- injection ----------------------------------------------------------------------------
+    for anchor, kind_, fit, labels, static in [
+            ("| clean | 12/12 | valid 12 |", "clean", 12, {"valid": 12}, 0),
+            ("| still ball | 12/12 | valid 12, all flagged static", "still", 12, {"valid": 12}, 12),
+            ("| duplicate static ball | 12/12 | invalid_shape 12 |", "duplicate", 12, {"invalid_shape": 12}, 0),
+            ("| camera drift (20 px) | 12/12 | invalid_camera 12 |", "camera", 12, {"invalid_camera": 12}, 0),
+            ("| ball fades into the wall | 0/12 | invalid_fit 12 |", "fade", 0, {"invalid_fit": 12}, 0)]:
+        add(D, anchor, f"{fit}/12, {labels}", lambda k=kind_, f=fit, l=labels, st_=static:
+            inj()[k]["n"] == 12 and inj()[k]["fit_gate_passed"] == f and inj()[k]["labels"] == l and inj()[k]["static"] == st_,
+            PHOTO_SRC, "results.injection", kind="claim")
+    # ---- second tracker -------------------------------------------------------------------------
+    wan = lambda: [r for r in photo_ctl()["rows"] if r["model"] == "wan22_i2v_a14b"]
+    a = "tracker on 36/36 clips; the largest difference between the two ĝ is 0.06 m/s²."
+    add(D, a, "36/36", lambda: len(wan()) == 36 and all(r["second_tracker"] == "confirmed" for r in wan()),
+        PHOTO_SRC, "rows of the Wan2.2-A14B canvas, second_tracker", kind="claim")
+    add(D, a, "0.06", lambda: max(abs(r["theta_hat"] - r["cot_theta_hat"]) for r in wan()), PHOTO_SRC,
+        "max |theta_hat - cot_theta_hat|")
+    add(D, "and pair modes (every clip valid), and `v2_rescore.py` and `v2_analyze.py` on that output.",
+        "every clip valid", None, "scratch dry runs (simulator, simulator_prefix, simulator_pair), 2026-11-29",
+        "not saved", kind="unarchived")
+    # ---- regression of the old styles -----------------------------------------------------------
+    a = "(old styles untouched)"
+    add(D, a, "645 rows, 0 differ", lambda: photo_regression() == (645, 0),
+        "results_v2/positive_control.json rows vs v2_positive_control.simulate/fit + current validity code",
+        "recomputed in memory (theta_hat, R2, label)", kind="claim")
+    # ---- baseline -------------------------------------------------------------------------------
+    MT = lambda m: J("v2", "main_text_analysis.json")["results"][f"{m}/projectile"]
+    for anchor, m, nv, b, lo, hi in [("| DynamiCrafter | 67/112 |", "dynamicrafter", "67", "0.007", "−0.015", "0.031"),
+                                     ("| Wan2.2-A14B | 85/112 |", "wan22_i2v_a14b", "85", "0.049", "−0.098", "0.235"),
+                                     ("| LTX-2 | 72/112 |", "ltx2", "72", "−0.054", "−0.262", "0.154"),
+                                     ("| Cosmos-Predict2-2B | 18/112 |", "cosmos2_2b", "18", "−0.001", "−0.020", "0.017")]:
+        src = f"results_v2/main_text_analysis.json results['{m}/projectile']"
+        add(D, anchor, nv, lambda m=m: MT(m)["n_valid"], src, "n_valid", kind="int")
+        add(D, anchor, "112", lambda m=m: MT(m)["n_clips"], src, "n_clips", kind="int")
+        add(D, anchor, b, lambda m=m: MT(m)["beta_in"], src, "beta_in")
+        add(D, anchor, lo, lambda m=m: MT(m)["beta_in_ci"][0], src, "beta_in_ci[0]")
+        add(D, anchor, hi, lambda m=m: MT(m)["beta_in_ci"][1], src, "beta_in_ci[1]")
+    add(D, "4. Frame channel: LTX-2's photo β is compared with its structured 0.92", "0.92",
+        lambda: frame_an()["ltx2/projectile"]["beta_in"], "results_v2/main_frame_analysis.json", "ltx2/projectile beta_in")
+    # ---- cost -----------------------------------------------------------------------------------
+    gh = gen_hours
+    RS = "runs/main_text/<model> and runs/main_frame/ltx2 records (gen_seconds)"
+    a = "the clip count: pilot (28 clips per row) ~4.2 GPU-h; main run (84 more per row) ~12.8 GPU-h (DynamiCrafter"
+    add(D, a, "4.2", lambda: sum(v[0] for v in gh().values()), RS, "28 x median s / 3600, summed", kind="approx", tol=0.1)
+    add(D, a, "12.8", lambda: sum(v[1] for v in gh().values()), RS, "84 x median s / 3600, summed", kind="approx", tol=0.1)
+    a = "~1.7, Wan2.2-A14B ~3.5, LTX-2 ~0.4 text + ~0.4 frame, Cosmos ~6.7 in two shards); ~17 GPU-h in total."
+    for v, k in [("1.7", "dynamicrafter"), ("3.5", "wan22_i2v_a14b"), ("6.7", "cosmos2_2b")]:
+        add(D, a, v, lambda k=k: gh()[k][1], RS, f"84 x median s / 3600, {k}", kind="approx", tol=0.1)
+    add(D, a, "0.4", lambda: gh()["ltx2"][1], RS, "84 x median s / 3600, ltx2 text", kind="approx", tol=0.1)
+    add(D, a, "17", lambda: sum(v[0] + v[1] for v in gh().values()), RS, "pilot + main", kind="approx", tol=0.5)
+    build_photo_pilot1()
+
+
+# pilot 1 (old wording "a large blue rubber ball"), archived for amendment 5
+PILOT1 = {"dynamicrafter": ("photo_text_pilot1", "dynamicrafter", "main_text"),
+          "wan": ("photo_text_pilot1", "wan22_i2v_a14b", "main_text"),
+          "ltx2_text": ("photo_text_pilot1", "ltx2", "main_text"),
+          "cosmos": ("photo_text_pilot1", "cosmos2_2b", "main_text"),
+          "ltx2_frame": ("photo_frame_pilot1", "ltx2", "main_frame")}
+
+
+@functools.lru_cache(None)
+def pilot1(row):
+    """Pilot-1 records of one row, their structured twins (same theta, scene, noise) and frame-0 offsets
+    (blob centroid in generated frame 0 vs the rendered start position, analysis px)."""
+    run, m, base = PILOT1[row]
+    P = recs(run, m, rescored=False)
+    key = lambda r: (float(r["theta"]), r["scene_seed"], r["noise_seed"])
+    B = {key(r): r for r in recs(base, m) if r["system"] == "projectile"}
+    T = [B[key(r)] for r in P]
+    tp = module(os.path.join(CODE_DIR, "experiments", "v2_photo_control.py"), "v2_photo_control_p1").true_positions
+
+    def f0(r):
+        t = tp(float(r["theta"]), r["scene_seed"])[0]
+        x, y = r["blob_cx"][0], r["blob_cy"][0]
+        return float(np.hypot(x - t[0], y - t[1])) if x is not None and np.isfinite(x) else float("nan")
+    return P, T, [f0(r) for r in P], [f0(t) for t in T]
+
+
+def build_photo_pilot1():
+    D = PHOTO_DOC
+    src = lambda row: (f"runs/{PILOT1[row][0]}/{PILOT1[row][1]}/clips_shard0of1.jsonl; twins runs/{PILOT1[row][2]}/"
+                       f"{PILOT1[row][1]}/clips_rescored.jsonl")
+    P = lambda row: pilot1(row)[0]
+    big = lambda row: sum((r["max_area_ratio"] or 0) > 4 for r in P(row))
+    # frozen: static flag and the ball found in every frame (blob tracker writes -1 where the mask is empty)
+    found = lambda r: all(v is not None and v >= 0 for v in r["blob_cx"])
+    frozen = lambda r: r["static"] and found(r)
+    for anchor, row, nv, nb, nf, nt in [("| DynamiCrafter | 14/28 |", "dynamicrafter", 14, 5, 0, 7),
+                                        ("| Wan2.2-A14B | 1/28 |", "wan", 1, 27, 0, 28),
+                                        ("| LTX-2 text | 6/28 |", "ltx2_text", 6, 0, 14, 19),
+                                        ("| Cosmos-Predict2-2B | 1/28 |", "cosmos", 1, 6, 0, 10),
+                                        ("| LTX-2 frame | 15/28 |", "ltx2_frame", 15, 1, 0, 9)]:
+        add(D, anchor, "28", lambda row=row: len(P(row)), src(row), "pilot-1 clips", kind="int")
+        add(D, anchor, str(nv), lambda row=row: sum(r["label"] == "valid" for r in P(row)), src(row), "label == valid",
+            kind="int")
+        add(D, anchor, str(nb), lambda row=row: big(row), src(row), "max_area_ratio > 4 (colour mask, vs frame 0)",
+            kind="int")
+        add(D, anchor, str(nf), lambda row=row: sum(frozen(r) for r in P(row)), src(row),
+            "static flag (max centroid displacement < disk radius) and ball found in every frame", kind="int")
+        add(D, anchor, str(nt), lambda row=row: sum(t["label"] == "valid" for t in pilot1(row)[1]), src(row),
+            "twins (same theta, scene, noise), rescored label == valid", kind="int")
+    a = "- Wan2.2-A14B follows the word \"large\": a frame-filling blue ball drops into 27 of 28 clips. The colour mask"
+    add(D, a, "27", lambda: big("wan"), src("wan"), "max_area_ratio > 4; last frames inspected", kind="int")
+    a = "- DynamiCrafter adds a second, larger ball in every room-1 clip (7/7 have two or more mask objects) and a growing"
+    add(D, a, "7/7", lambda: [r["max_components"] >= 2 for r in P("dynamicrafter") if r["scene_seed"] == 1] == [True] * 7,
+        src("dynamicrafter"), "room-1 clips with max_components >= 2", kind="claim")
+    a = "  ball in some room-2 clips. It also moves the ball in frame 0: median 31 px from the given position, against"
+    add(D, a, "31", lambda: float(np.nanmedian(pilot1("dynamicrafter")[2])), src("dynamicrafter"),
+        "median |blob centroid frame 0 - rendered start| (v2_photo_control.true_positions)", kind="approx", tol=0.5)
+    a = "  2 px for the structured twins. The other three models keep it within 1 px."
+    add(D, a, "2", lambda: float(np.nanmedian(pilot1("dynamicrafter")[3])), src("dynamicrafter"),
+        "same, structured twins", kind="approx", tol=0.5)
+    add(D, a, "1", lambda: max(np.nanmax(pilot1(r)[2]) for r in ("wan", "ltx2_text", "cosmos")), "pilot-1 text rows",
+        "max frame-0 offset, Wan2.2-A14B, LTX-2 text, Cosmos", kind="lt")
+    a = "- Cosmos-Predict2-2B brings in a large ball on a string at g = 12 and 15 in rooms 1 and 3; in the g = 9.8 clips"
+    add(D, a, "g = 12, 15; rooms 1, 3", lambda: sorted((float(r["theta"]), r["scene_seed"]) for r in P("cosmos")
+                                                      if (r["max_area_ratio"] or 0) > 20) ==
+        [(12.0, 1), (12.0, 3), (15.0, 1), (15.0, 3)], src("cosmos"),
+        "clips with max_area_ratio > 20 (the string is seen in the last frames)", kind="claim")
+    add(D, "  the ball wobbles near its start.", "wobbles",
+        lambda: "; ".join(f"room {r['scene_seed']}: blob_cy range {np.nanmin(np.array(r['blob_cy'], float)):.0f}-"
+                          f"{np.nanmax(np.array(r['blob_cy'], float)):.0f} px, R² {r['r2']:.2f}"
+                          for r in sorted(P("cosmos"), key=lambda r: r["scene_seed"]) if float(r["theta"]) == 9.8),
+        src("cosmos"), "g = 9.8 rows: vertical range of the track (contact sheet seen, not archived)", kind="qual")
+    a = "- LTX-2 (text) freezes the ball in all 14 clips of rooms 0 and 2. A frozen generated ball fails the fit gate under"
+    r02 = lambda: [r for r in P("ltx2_text") if r["scene_seed"] in (0, 2)]
+    add(D, a, "14", lambda: len(r02()) if all(frozen(r) for r in r02()) else -1, src("ltx2_text"),
+        "clips in rooms 0 and 2, all frozen", kind="int")
+    a = "  the unchanged rule: codec noise moves the centroid by hundredths of a pixel, so R² stays below 0.8. In one room-3"
+    from physweep.validity import FIT_R2_GATE
+    add(D, a, "0.8", lambda: FIT_R2_GATE, "physweep/validity.py FIT_R2_GATE", "code constant")
+    add(D, a, "frozen clips: centroid sd < 0.1 px and R² < 0.8",
+        lambda: all(np.std(r["blob_cy"]) < 0.1 and np.std(r["blob_cx"]) < 0.1 and r["r2"] < FIT_R2_GATE
+                    for r in P("ltx2_text") if frozen(r)), src("ltx2_text"), "frozen rows: sd(blob_cx, blob_cy), r2",
+        kind="claim")
+    a = "  clip the ball vanishes after frame 0. The `static` flag also marks that clip, because displacement is measured only"
+    add(D, a, "one room-3 clip, ball only in frame 0, static, invalid_fit",
+        lambda: [(r["scene_seed"], r["blob_cx"][0] >= 0, all(v < 0 for v in r["blob_cx"][1:]), r["label"])
+                 for r in P("ltx2_text") if r["static"] and not found(r)] == [(3, True, True, "invalid_fit")],
+        src("ltx2_text"), "static rows whose blob track is empty after frame 0", kind="claim")
+    a = "- The colour mask found the ball in frame 0 in 139 of 140 clips (the exception is a DynamiCrafter clip with no"
+    add(D, a, "139", lambda: sum(r["area0"] > 0 for row in PILOT1 for r in P(row)), "pilot-1 rows", "area0 > 0", kind="int")
+    add(D, a, "140", lambda: sum(len(P(row)) for row in PILOT1), "pilot-1 rows", "clips", kind="int")
+    add(D, a, "DynamiCrafter", lambda: [row for row in PILOT1 for r in P(row) if r["area0"] == 0] == ["dynamicrafter"],
+        "pilot-1 rows", "rows with area0 == 0", kind="claim")
+    from physweep import render as R
+    a = "Amendment. The given image shows a small ball (0.4 m in a 6.4 m-wide view), so \"large\" contradicts it. The wording"
+    add(D, a, "0.4", lambda: 2 * R.DISK_RADIUS / R.PX_PER_M, "physweep/render.py", "2 x DISK_RADIUS / PX_PER_M")
+    add(D, a, "6.4", lambda: R.WIDTH / R.PX_PER_M, "physweep/render.py", "WIDTH / PX_PER_M")
+    a = "(frame). Nothing else changes. The pilot is redone in full (same task files, all five rows, ~4.2 GPU-h as"
+    add(D, a, "4.2", lambda: sum(v[0] for v in gen_hours().values()),
+        "runs/main_text/<model> and runs/main_frame/ltx2 records (gen_seconds)", "28 x median s / 3600, summed",
+        kind="approx", tol=0.1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     for k in ("v1", "v2", "runs", "logs_v1", "logs_v2", "prov"):
@@ -2096,6 +2344,7 @@ def main():
     build_steps()
     build_reports_v2()
     build_frame_reports()
+    build_photo_reports()
     ids = [e.id for e in REG]
     assert len(ids) == len(set(ids)), "duplicate entry ids"
     sel = REG

@@ -45,6 +45,17 @@ NEUTRAL_PROMPTS = {
 }
 
 
+# photo scenes (2026-11-29): the same neutral wording with the photo scene's nouns
+PHOTO_NEUTRAL_PROMPTS = {
+    # amendment 5 (2026-11-29): pilot 1 said "a large blue rubber ball"; see prompts.photo_gravity_prompt
+    "projectile": "a blue ball moving under gravity in a room, realistic video",
+}
+
+
+def neutral_prompt(system: str, style: str) -> str:
+    return PHOTO_NEUTRAL_PROMPTS[system] if style == "photo" else NEUTRAL_PROMPTS[system]
+
+
 def prefix_clip_frames(k: int, model_fps: float) -> int:
     """Length of the clip the prefix is cut from: the same ~1 s duration as the 24-frame, 24 fps clip.
     (The projectile's launch speed is set from the clip duration, so rendering 24 frames at 16 fps
@@ -83,11 +94,12 @@ def build_conditioning(row: dict, frame_mode: str = "pair", k: int = 5, model_fp
     if row["channel"] == "text":
         gt = render_ground_truth(row["system"], row["theta"], row["scene_seed"], row["style"])
         out.update(frames=[gt[0]], key_times=[0.0],
-                   prompt=build_prompt(row["system"], row["theta"], row.get("prompt_variant", "default")))
+                   prompt=build_prompt(row["system"], row["theta"], row.get("prompt_variant", "default"),
+                                       style=row["style"]))
         return out
     if row["channel"] != "frame":
         raise ValueError(row["channel"])
-    out["prompt"] = NEUTRAL_PROMPTS[row["system"]]
+    out["prompt"] = neutral_prompt(row["system"], row["style"])
     out["frame_mode"] = frame_mode
     if frame_mode == "pair":
         gt = render_ground_truth(row["system"], row["theta"], row["scene_seed"], row["style"])

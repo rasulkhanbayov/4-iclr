@@ -1,0 +1,180 @@
+# Photo-scene check: plan, CPU validation and reading rules (2026-11-29)
+
+Written before any generated photo clip exists. Everything under "Fixed before data" stays fixed; any change
+after the pilot is reported as an amendment, and the affected pilot clips are redone.
+
+## Why
+
+Our scenes are a dark disk on a grey background. The papers closest to ours that test pretrained generators
+(Objects in Generated Videos Are Slower Than They Appear, PISA, CRONOS, Inferring Dynamic Physical Properties)
+use rendered, realistic scenes. A reviewer can argue that the text-channel null is an artifact of scenes far
+from the generators' training video (review point T3). The shaded ablation (`shaded_text_vs_main_text.md`)
+answers this only partly: the shaded scene is still grey. This check repeats the projectile sweep on scenes
+with photographed walls and floors, a shaded coloured ball and shadows.
+
+## What changes and what does not
+
+| | structured (main run) | photo (this check) |
+|---|---|---|
+| trajectory, launch, clip length | `simulate_projectile`, scene seed sets launch | identical (same random draws) |
+| ball size, floor row, px per metre | radius 8 px, row 232, 40 px/m (analysis frame) | identical |
+| scene | grey wall, grey floor strip | one of 4 rooms per scene seed: CC0 photo wall over a photo floor in perspective, soft key light, junction shadow |
+| ball | flat dark disk | shaded blue sphere (RGB 38, 92, 210) with highlight, contact shadow on the floor, faint shadow on the wall |
+| image given to the model | 256-px drawing, nearest-neighbour upscaled, edge-padded | rendered at 1536 × 768 (2:1), Lanczos-scaled to the model height, sides cropped |
+| tracker / validity mask | grey value within 30 of 20 | colour rule (validity amendment 4) |
+| everything else | fit, floor-contact truncation, camera check, shape checks, thresholds, CoTracker3 second tracker, dt rules | unchanged |
+
+Rooms (scene seed: wall / floor, Poly Haven, CC0; URLs, md5, authors and sizes in
+`code/physweep/configs/photo_assets.json`): 0 beige_wall_001 / laminate_floor_02; 1 castle_brick_02_white /
+plank_flooring_02; 2 white_stucco / concrete_floor_worn_001; 3 brick_wall_001 / floor_tiles_06. Textures are
+tiled at their real-world size on the renderer's scale (the 256-px square is 6.4 m wide; the ball is 0.4 m).
+Two first choices were swapped before any clip existed: painted_brick is blue (the ball's colour), and
+plastered_wall_04 over smooth_concrete_floor showed visible tile repetition and a brown floor.
+
+Prompts (as amended after pilot 1, amendment 5 below). Text channel: the main-run prompt with only the scene
+words changed ("a dark ball falling on a plain background" → "a blue ball falling in a room"; "simple physics
+simulation" → "realistic video"). The stated acceleration and its qualifier are identical. Frame channel
+(neutral): "a blue ball moving under gravity in a room, realistic video". Negative prompt unchanged. Pilot 1
+said "a large blue rubber ball" in both.
+
+## Fixed before data
+
+- Validity amendment 4 (`physweep/validity.py`): for style "photo" only, the object mask is hue in [190°, 265°],
+  saturation ≥ 0.40, value ≥ 0.12, rows at or below the floor line ignored. Every other check and threshold is
+  unchanged.
+- Design: projectile, 7 g values (5, 7, 9.8, 12, 15 in range; 1.6 and 25 out of range) × 4 rooms (scene seeds
+  0–3) × 4 noise seeds (1000–1003) = 112 clips per model, the same design and clip keys as `main_text`'s
+  projectile, so every photo clip has a structured twin with the same g, launch and noise seed.
+- Models: DynamiCrafter, Wan2.2-A14B, LTX-2, Cosmos-Predict2-2B (text channel, the shaded ablation's four);
+  LTX-2 frame channel (9-frame prefix). Same weights, revisions and settings as the main runs.
+- Analysis: `v2_analyze.py --run photo_text` (validity labels, in-range β with the clip-level bootstrap CI,
+  ρ, PRE, EG, variance decomposition); the sweep-level interval with `v2_frame_analysis.sweep_boot`
+  (resampling (scene, noise) sweeps, 2000 draws, seed 0), so a slope is called nonzero only when both
+  intervals exclude 0, as for the frame channel; `v2_style_compare.py --run photo_text --base main_text`
+  (matched twins: valid rates with exact McNemar, β per style, agreement of θ̂ on pairs valid in both).
+  Frame channel: `v2_analyze.py --run photo_frame` and
+  `v2_frame_analysis.py --run photo_frame --text-run photo_text`.
+
+## CPU validation (done 2026-11-29)
+
+Positive control, `experiments/v2_photo_control.py` → `results_v2/photo_control.json`. Ground-truth photo
+clips go through the path a generated clip takes: each of the four models' canvases, MP4 encode/decode as
+`v2_run` saves videos, centre crop, colour tracker, fit, validity. Full projectile grid (9 g) × 4 rooms × 4
+canvases = 144 clips:
+
+| | n | valid | in-range PRE | in-range slope | floor row off | stray mask px | max track error |
+|---|---|---|---|---|---|---|---|
+| pooled | 144 | 144 | 0.0016 [0.0014, 0.0018] | 0.9969 [0.9964, 0.9975] | 0 | 0 | 1.02 px |
+| each model's canvas | 36 | 36 | 0.0013–0.0017 | 0.9964–0.9972 | 0 | 0 | ≤ 1.02 px |
+
+PASS by the criterion used for every style (PRE < 0.05, |slope − 1| < 0.1, every fitted clip valid), plus the
+photo checks (floor found within 1 px, no mask pixels away from the ball). The slope sits 0.3 % below 1 with
+an interval that excludes 1; the structured control has no such offset. Likely cause: resampling and MP4
+blur at the ball's edge. It is far below anything the generator comparison can resolve.
+
+Artifact injection (Wan2.2-A14B canvas, g = 5, 9.8, 15 × 4 rooms):
+
+| artifact | fit gate passed | label |
+|---|---|---|
+| clean | 12/12 | valid 12 |
+| still ball | 12/12 | valid 12, all flagged static (projectile: "no acceleration") |
+| duplicate static ball | 12/12 | invalid_shape 12 |
+| camera drift (20 px) | 12/12 | invalid_camera 12 |
+| ball fades into the wall | 0/12 | invalid_fit 12 |
+
+Second tracker: CoTracker3 on the colour frames of all 36 Wan2.2-A14B-canvas clips (CPU) confirms the blob
+tracker on 36/36 clips; the largest difference between the two ĝ is 0.06 m/s².
+
+Also checked, not archived (scratch dry runs): the run harness end to end with the simulator in text, prefix
+and pair modes (every clip valid), and `v2_rescore.py` and `v2_analyze.py` on that output.
+Regression: all 645 rows of the existing `positive_control.json` reproduce exactly after the code changes
+(old styles untouched).
+
+## Pilot (first GPU step)
+
+`photo_pilot_{a100,h200}.tasks`: noise seed 1000 only, all 7 g × 4 rooms = 28 clips per model, plus 28 LTX-2
+frame-channel clips (~4.2 GPU-h). Look at: generation errors; whether the colour mask finds the ball in frame
+0 (area0 > 0) and the given-frame position error; strobes of every room; validity labels. The pilot writes
+into the main runs' directories, so the main run skips these clips if nothing changes. If a model recolours
+or restyles the ball so the colour rule fails, that is reported as a finding; the rule is changed only as a
+further reported amendment, with the pilot redone.
+
+## Amendment 5: prompt wording (2026-11-29, after pilot 1)
+
+Pilot 1 ran all five rows without a generation error and used the old wording, "a large blue rubber ball". Its
+clips are kept in `runs/photo_text_pilot1/` and `runs/photo_frame_pilot1/` and are not used for any estimate.
+Checked: the last frame of every clip, five frames with the colour mask for g = 9.8, the labels, and the mask in
+frame 0. No slope, ρ or PRE was computed from pilot 1; the decision below rests on the frames alone.
+
+| row | valid | mask area grows > 4× | frozen ball | structured twins valid |
+|---|---|---|---|---|
+| DynamiCrafter | 14/28 | 5/28 | 0/28 | 7/28 |
+| Wan2.2-A14B | 1/28 | 27/28 | 0/28 | 28/28 |
+| LTX-2 text | 6/28 | 0/28 | 14/28 | 19/28 |
+| Cosmos-Predict2-2B | 1/28 | 6/28 | 0/28 | 10/28 |
+| LTX-2 frame | 15/28 | 1/28 | 0/28 | 9/28 |
+
+"Mask area grows > 4×": the largest blue area in the clip over its frame-0 area. "Frozen": the ball is found in
+every frame and moves less than its radius. Twins: the same g, room seed and noise seed in `main_text` /
+`main_frame`.
+
+What the frames show:
+- Wan2.2-A14B follows the word "large": a frame-filling blue ball drops into 27 of 28 clips. The colour mask
+  works as intended (it finds the big ball, and the shape checks and fit gate reject the clip).
+- DynamiCrafter adds a second, larger ball in every room-1 clip (7/7 have two or more mask objects) and a growing
+  ball in some room-2 clips. It also moves the ball in frame 0: median 31 px from the given position, against
+  2 px for the structured twins. The other three models keep it within 1 px.
+- Cosmos-Predict2-2B brings in a large ball on a string at g = 12 and 15 in rooms 1 and 3; in the g = 9.8 clips
+  the ball wobbles near its start.
+- LTX-2 (text) freezes the ball in all 14 clips of rooms 0 and 2. A frozen generated ball fails the fit gate under
+  the unchanged rule: codec noise moves the centroid by hundredths of a pixel, so R² stays below 0.8. In one room-3
+  clip the ball vanishes after frame 0. The `static` flag also marks that clip, because displacement is measured only
+  on frames where the ball is found; its label is invalid_fit either way.
+- The colour mask found the ball in frame 0 in 139 of 140 clips (the exception is a DynamiCrafter clip with no
+  ball in frame 0).
+
+Amendment. The given image shows a small ball (0.4 m in a 6.4 m-wide view), so "large" contradicts it. The wording
+now matches the image and differs from the structured prompt only in the colour and scene words: "a blue ball
+falling in a room …, realistic video" (text) and "a blue ball moving under gravity in a room, realistic video"
+(frame). Nothing else changes. The pilot is redone in full (same task files, all five rows, ~4.2 GPU-h as
+estimated below). Whether LTX-2's freezing and DynamiCrafter's frame-0 shift persist is read from the redo.
+
+## Reading rules (fixed now)
+
+Baseline, structured scenes (`results_v2/main_text_analysis.json`, projectile, same 112-clip design):
+
+| model | valid | in-range β (clip CI) |
+|---|---|---|
+| DynamiCrafter | 67/112 | 0.007 [−0.015, 0.031] |
+| Wan2.2-A14B | 85/112 | 0.049 [−0.098, 0.235] |
+| LTX-2 | 72/112 | −0.054 [−0.262, 0.154] |
+| Cosmos-Predict2-2B | 18/112 | −0.001 [−0.020, 0.017] |
+
+1. All four photo slopes contain 0 (clip and sweep intervals) → the text-channel null is not an artifact of
+   plain scenes, for these models. Report alongside the shaded ablation.
+2. A photo slope excludes 0 under both intervals while its structured slope did not → scene realism changes
+   whether that model follows the stated g. The headline becomes scene-dependent for that model; say so in
+   the abstract and discussion.
+3. A model's valid rate falls below 25 % on photo scenes → too few clips to read its slope; report the rate
+   and the failure labels, not the slope.
+4. Frame channel: LTX-2's photo β is compared with its structured 0.92 (`STEP6_REPORT.md`). A slope that
+   keeps an interval excluding 0 confirms the channel finding on realistic scenes; one that does not is
+   reported as such.
+5. Variance shares: the scene factor now includes room appearance, so the scene share is not comparable
+   one-to-one with the main run's; report it with that caveat.
+
+## Cost
+
+Median per-clip generation time in the main runs (`main_text`; LTX-2 frame channel from `main_frame`) times
+the clip count: pilot (28 clips per row) ~4.2 GPU-h; main run (84 more per row) ~12.8 GPU-h (DynamiCrafter
+~1.7, Wan2.2-A14B ~3.5, LTX-2 ~0.4 text + ~0.4 frame, Cosmos ~6.7 in two shards); ~17 GPU-h in total.
+Weights for all four models are on disk.
+
+## Commands
+
+```bash
+cd "/export/home/rakh90100/Rasul_research_ideas (2)/4-ICLR/REVISION/slurm/v2"
+bash submit_sweep.sh photo_pilot        # 1 A100 task + 4 H200 tasks
+# after the pilot is checked:
+bash submit_sweep.sh photo              # 1 A100 task + 5 H200 tasks; skips the pilot clips
+```

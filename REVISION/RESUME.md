@@ -18,8 +18,16 @@ comes from, see `PROVENANCE.md`.
   regenerated (2026-11-28: 815 entries, the same 12 known mismatches).
 - Figure layout references for the rewrite: `figure_refs/` (local only, gitignored; `notes.md` maps 28 papers'
   figures onto ours).
-- Not started: step 9 (dataset release), Figure 2 (yours, PaperBanana), step 11 (rewrite in `elsarticle` for
-  IVC), step 12 (final verification).
+- Step 11 started 2026-11-28: first full draft in `paper_ivc/` (elsarticle, 28 pages, compiles; open items in
+  `paper_ivc/README.md`). The WACV text in `paper/` is unchanged.
+- Not started: step 9 (dataset release), Figure 2 (yours, PaperBanana), step 12 (final verification).
+- 2026-11-29: realistic-scene check prepared (`results_v2/PHOTO_CHECK.md`): photo scenes, colour tracker
+  (validity amendment 4), CPU positive control passed. Pilot 1 ran and was checked the same day: the prompt
+  word "large" made Wan2.2-A14B (and sometimes DynamiCrafter and Cosmos) add a big ball, so the prompt was
+  amended (amendment 5, "a blue ball …") and pilot 1 moved to `runs/photo_{text,frame}_pilot1`. Next: `bash
+  slurm/v2/submit_sweep.sh photo_pilot` again (~4.2 GPU-h), check it, then `submit_sweep.sh photo` (~12.8
+  GPU-h). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
+  not yet chosen.
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 
 ## Open items found while archiving (fix during the rewrite)

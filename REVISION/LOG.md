@@ -550,3 +550,80 @@ a GPU submission by the user); figures (step 10), dataset release (9), rewrite (
   pair key frames (identical for e = 0.2–0.6 only), the pilot Wan2.2 profile (1.2 px, not 2.1), the
   rebound height (median 5.7 px, not "10–25 px"), and Cosmos's prefix difference (1.4 px as a mean over
   scene seeds; 1.5 px was seed 0 alone).
+
+## 2026-11-28 (afternoon) — step 11 started: first IVC draft
+
+- New `paper_ivc/` (the WACV `paper/` is untouched): `main.tex` (elsarticle preprint, elsarticle-num, 28 pages,
+  compiles with tectonic, no undefined references), `refs.bib`, `highlights.txt`, generated `tables/`, README
+  with open items. Structure: introduction (problem, three measurement problems, findings, contributions),
+  related work, problem and metrics (faithfulness, β/ρ/PRE/EG, request/scene/noise decomposition), protocol
+  (systems, two channels, crossed design, recovery, validity layer), validation (positive control, artifact
+  injection, two trackers, rule sensitivity), setup, results (validity, text channel, decomposition, seed-free
+  tier, scene style, frame channel, raters), discussion and limitations, conclusion, declarations, appendices.
+- New `code/experiments/v2_paper_tables.py`: every results table is generated from the archived JSON outputs.
+- Bibliography: three placeholder author lists filled from the arXiv API; `newtonianreal2026` was the same
+  paper as `zhang2025morpheus` (arXiv 2504.02918, cited twice in the WACV paper); merged under the current
+  title and author order. New: VBench++, CoTracker3, WorldModelBench, Physion-Eval, CRONOS, PhysGen, PAC-NeRF,
+  LTX-2, HunyuanVideo 1.5, Qwen3-VL (IDs and authors from arXiv, venues from OpenAlex).
+- Not reported in any step report before, now in the draft: in the seed-free tier one slope interval excludes
+  zero (HunyuanVideo-1.5 slide, 0.27 [0.06, 0.50]). The decomposition's repeated-draw accuracy (±0.05/±0.14 in
+  STEP3) is not cited because that test was never saved.
+- IVC Guide for Authors: not readable by automated fetch (403); Elsevier general conventions used.
+
+## 2026-11-29 — figure display upgrade; photo-scene check built and validated on CPU (no GPU job yet)
+
+Asked: our frames look weak next to other papers; how much work to look like them; user chose "better display
+now + a realistic-scene check (projectile, the shaded ablation's four models + LTX-2 frame channel), CPU parts
+first, nothing submitted before review".
+
+- Display (Level 0): `v2_figure_options.py` strobes now fade earlier positions (median background, opacity
+  0.2 → 1) instead of the per-pixel minimum that merged the ball into a dark stick, and `show_clip` draws the
+  generator's own resolution in analysis coordinates (overlays and crops unchanged). All 36 options rebuilt
+  (`figures/options/figure_options.pdf`). Comparison sheet with four reference papers:
+  `figures/options/display_compare.png`.
+- Photo scenes (`physweep/photo.py`, style "photo", projectile only): same trajectory, ball size, floor row and
+  px/m as the structured scenes; 4 rooms (CC0 Poly Haven wall + floor photos tiled at real size, provenance in
+  `physweep/configs/photo_assets.json`, downloader `experiments/v2_photo_assets.py`, files in
+  `$BASE/assets/photo`), shaded blue ball, floor and wall shadows, rendered at 1536 × 768 and Lanczos-scaled to
+  each model's canvas. Two textures were swapped before any clip existed (blue-painted brick; a plaster wall
+  with visible tile repetition over a brown "concrete" floor).
+- Validity amendment 4 (photo only): colour mask (hue 190–265°, S ≥ 0.40, V ≥ 0.12); every other rule unchanged.
+  CoTracker3 tracks colour frames from the colour mask's frame-0 centroid. Photo prompts change only the scene
+  words. `v2_run.py`, `v2_rescore.py`, `generators.to_canvas/to_analysis_rgb`, `prompts.py`, `conditioning.py`,
+  `render.py` (dispatch), `track.py` (colour option) extended; old paths unchanged: all 645 rows of
+  `positive_control.json` reproduce exactly. Also fixed: `v2_run.py` imported torch for `simulator_prefix` and
+  `simulator_pair` (only `simulator` was exempt), which fails on a CPU-only node.
+- Positive control (`experiments/v2_photo_control.py` → `results_v2/photo_control.json`): 144 clips through
+  each model's canvas and an MP4 round trip, all valid, in-range PRE 0.0016, slope 0.9969 (0.3 % low, CI
+  excludes 1; structured control has no offset), floor row exact, no stray mask pixels. Injection: duplicate,
+  camera drift and fading ball are all rejected; a still ball is valid and flagged static.
+- Plan and pre-committed reading rules: `results_v2/PHOTO_CHECK.md`. Task files: `slurm/v2/photo_pilot_*.tasks`
+  (28 clips per model, ~4.2 GPU-h) and `photo_*.tasks` (main, ~12.8 GPU-h more); `submit_sweep.sh photo_pilot`
+  / `photo`. Not submitted.
+- Registry: `build_photo_reports()` in `reproduce_numbers.py` (PHOTO_CHECK.md numbers); photo files added to
+  CODE_FILES.
+
+## 2026-11-29 (later) — photo pilot 1 checked; amendment 5 (prompt wording); pilot to be redone
+
+Pilot 1 (jobs 484640 A100, 484641 H200, submitted by the user) finished all five rows, 28 clips each, with no
+generation error. Frames inspected (last frame of every clip; five frames plus the colour mask at g = 9.8). No
+slope, ρ or PRE computed. The old photo prompt said "a large blue rubber ball"; the image shows a small ball, and
+the models followed the word: Wan2.2-A14B dropped a frame-filling ball into 27/28 clips (1/28 valid, against
+28/28 for its structured twins); DynamiCrafter added a second, larger ball in every room-1 clip; Cosmos brought
+in a large ball on a string in four clips. The colour mask behaved as designed. LTX-2 (text) froze the ball in
+all 14 room-0/room-2 clips; DynamiCrafter placed the ball ~31 px from its given position in frame 0 (2 px on the
+structured twins). Full table and notes: `results_v2/PHOTO_CHECK.md`, "Amendment 5".
+
+- Amendment 5 (user approved): photo prompts now "a blue ball falling in a room …, realistic video" and "a blue
+  ball moving under gravity in a room, realistic video" (`prompts.photo_gravity_prompt`,
+  `conditioning.PHOTO_NEUTRAL_PROMPTS`); only the colour and scene words differ from the structured prompts.
+  Simulator dry run (text and frame, CPU, scratch) writes the new prompt.
+- Pilot-1 clips moved (user approved): `runs/photo_text` → `runs/photo_text_pilot1`, `runs/photo_frame` →
+  `runs/photo_frame_pilot1` (nothing deleted; 5 × 28 rows and videos). Kept only as the record for amendment 5.
+- Found while checking: the `static` flag measures displacement only on frames where the ball is found, so a
+  ball that vanishes after frame 0 is flagged static (one LTX-2 clip; its label is invalid_fit either way). Not
+  changed; "frozen" in PHOTO_CHECK.md also requires the ball in every frame.
+- Registry: `build_photo_pilot1()` in `reproduce_numbers.py` (amendment-5 numbers from the archived pilot-1 rows
+  and their structured twins).
+- Next: `bash slurm/v2/submit_sweep.sh photo_pilot` again (same task files, ~4.2 GPU-h), check it, then
+  `submit_sweep.sh photo`.

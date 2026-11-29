@@ -70,6 +70,25 @@ def inclined_slide_prompt(mu: float) -> str:
             f"{qual}, simple physics simulation, plain background")
 
 
+def photo_gravity_prompt(g: float) -> str:
+    """Photo scenes (2026-11-29): gravity_prompt with only the scene words changed ("dark" -> "blue",
+    "on a plain background" -> "in a room", "simple physics simulation" -> "realistic video"); the stated
+    acceleration and its qualifier are identical.
+
+    Amendment 5 (2026-11-29, after pilot 1, results_v2/PHOTO_CHECK.md): pilot 1 used "a large blue rubber
+    ball". The image shows a small ball, and the models followed the word "large": Wan2.2-A14B dropped a
+    frame-filling ball into 27 of 28 clips, and DynamiCrafter and Cosmos added a second, larger ball in some
+    rooms. The wording now matches the image and the structured prompt ("a dark ball" -> "a blue ball")."""
+    base = gravity_prompt(g)
+    out = (base.replace("a dark ball falling on a plain background", "a blue ball falling in a room")
+               .replace("simple physics simulation", "realistic video"))
+    assert out != base and "dark" not in out and "plain" not in out
+    return out
+
+
+PHOTO_PROMPT_BUILDERS = {"projectile": photo_gravity_prompt}
+
+
 PROMPT_BUILDERS = {
     "projectile": gravity_prompt,
     "pendulum_omega": pendulum_omega_prompt,
@@ -95,7 +114,11 @@ def verbose_prompt(system: str, theta: float) -> str:
             f"photorealistic rendering, laboratory measurement setup")
 
 
-def build_prompt(system: str, theta: float, variant: str = "default") -> str:
+def build_prompt(system: str, theta: float, variant: str = "default", style: str | None = None) -> str:
+    if style == "photo":
+        if variant != "default":
+            raise ValueError("photo scenes use the default prompt wording only")
+        return PHOTO_PROMPT_BUILDERS[system](theta)
     if variant == "default":
         return PROMPT_BUILDERS[system](theta)
     return {"terse": terse_prompt, "verbose": verbose_prompt}[variant](system, theta)
