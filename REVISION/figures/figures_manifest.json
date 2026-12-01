@@ -8,6 +8,7 @@
   "static": "invalid_static: smallest maximum displacement",
   "fit": "invalid_fit with a clean single object of stable size, tracked in >= 95% of frames: lowest R^2",
   "trackers": "all valid clips whose second tracker disagrees, ordered by relative difference of the two estimates",
+  "photo_clips": "photo_text, Wan2.2-I2V-A14B: the first (scene seed, noise seed), in seed order, at which g = 1.6, 9.8 and 25 are all valid",
   "frame_model": "frame channel: the model with the largest in-range slope on valid projectile clips",
   "frame_seeds": "as for the teaser: first (scene seed, noise seed) at which g = 1.6, 9.8 and 25 are all valid",
   "frame_pair": "pair mode: every valid projectile clip at g = 15 (highest in-range g), scene seed 0"
@@ -540,6 +541,124 @@
     "15": 6.542680045417813,
     "25": 17.39174884793027
    }
+  }
+ },
+ "photo": {
+  "rooms": [
+   {
+    "wall": "beige_wall_001",
+    "floor": "laminate_floor_02"
+   },
+   {
+    "wall": "castle_brick_02_white",
+    "floor": "plank_flooring_02"
+   },
+   {
+    "wall": "white_stucco",
+    "floor": "concrete_floor_worn_001"
+   },
+   {
+    "wall": "brick_wall_001",
+    "floor": "floor_tiles_06"
+   }
+  ],
+  "model": "wan22_i2v_a14b",
+  "run": "photo_text",
+  "scene_seed": 0,
+  "noise_seed": 1000,
+  "clips": [
+   {
+    "clip_id": "1bea6cc3821a",
+    "theta": 1.6,
+    "theta_hat": 0.3672738299183853,
+    "frames_shown": [
+     0,
+     3,
+     6,
+     9,
+     11,
+     14,
+     17,
+     20
+    ]
+   },
+   {
+    "clip_id": "909cbf757e5e",
+    "theta": 9.8,
+    "theta_hat": 0.23670299127379663,
+    "frames_shown": [
+     0,
+     3,
+     6,
+     9,
+     11,
+     14,
+     17,
+     20
+    ]
+   },
+   {
+    "clip_id": "813484a7cb83",
+    "theta": 25,
+    "theta_hat": 0.34542561726558657,
+    "frames_shown": [
+     0,
+     3,
+     6,
+     9,
+     11,
+     14,
+     17,
+     20
+    ]
+   }
+  ],
+  "medians": {
+   "photo_text/dynamicrafter": [
+    0.7184513213700829,
+    -0.018621038596418955,
+    1.0598348211209823,
+    1.235791038984241,
+    3.7746816347240593,
+    2.2916375114396033,
+    0.16506341816527645
+   ],
+   "photo_text/wan22_i2v_a14b": [
+    0.8619864861293175,
+    0.8197141211757365,
+    0.7966420074112527,
+    0.8409523672599012,
+    0.7059213570114159,
+    0.7624805212693285,
+    1.0496904941186398
+   ],
+   "photo_text/ltx2": [
+    0.004237739468907988,
+    0.07871484312725802,
+    8.572566719541925,
+    7.001677780460158,
+    5.673429683352811,
+    5.656041430874095,
+    2.9178981495111
+   ],
+   "photo_text/cosmos2_2b": [
+    -0.09853854670273418,
+    -0.25420655538228015,
+    0.17086771650381113,
+    0.16570323915922636,
+    0.5809762474106348,
+    0.5776854058461968,
+    0.09360228296203665
+   ],
+   "photo_frame/ltx2": [
+    1.2450192668173232,
+    3.196040610472572,
+    -2.8464178644628646,
+    5.3321742021762075,
+    null,
+    19.65065450353739,
+    null
+   ]
   }
  }
 }

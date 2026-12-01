@@ -656,3 +656,15 @@ changes no reading.
 - Fixed: `v2_style_compare.py` printed "shaded" as the style name for any run; the markdown now takes the style
   from the run name (JSON keys unchanged; `shaded_text_vs_main_text.md` regenerates byte-identical).
 - Registry: `build_photo_results()`.
+
+## 2026-12-01 — photo-scene check written into paper_ivc
+
+Sec. 7.3 "Photographed rooms" (text channel: null holds for the three readable generators; Cosmos below the 25 %
+floor; validity falls for DynamiCrafter and LTX-2; frame channel: LTX-2 slope still above 0, direction not
+size), Table 6 (`tab_photo()`, generated), Figure 6 (`fig_photo`, rooms, three Wan2.2 photo clips, medians), and
+short changes in the abstract, introduction, Sec. 4.1, validity layer, positive control, runs paragraph,
+limitations and conclusion. Compiles with tectonic (30 pages; the two overfull-box warnings predate this).
+Corrected while writing: photo GPU time follows the draft's convention (generation + model load): 18.6 h for
+the photo runs and 5.6 h for the discarded pilot 1, not the generation-only 18.1 and 4.5 first drafted.
+`v2_style_compare.py --run photo_frame --base main_frame` added the frame row's paired test (56 → 38 valid,
+p = 0.008). Registry: `build_ivc_photo()` (first registered lines of paper_ivc/main.tex).

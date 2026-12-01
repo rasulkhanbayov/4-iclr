@@ -576,7 +576,8 @@ WORDS = dict(one=1, two=2, three=3, four=4, five=5, six=6, seven=7, eight=8, nin
 
 
 def add(doc, anchor, printed, fn, src, how, kind="num", note="", tol=None, id=None):
-    i = id or f"{os.path.splitext(os.path.basename(doc))[0]}:{len([x for x in REG if x.doc == doc]) + 1:03d}"
+    stem = "ivc" if doc.startswith("paper_ivc/") else os.path.splitext(os.path.basename(doc))[0]   # paper/ and
+    i = id or f"{stem}:{len([x for x in REG if x.doc == doc]) + 1:03d}"                       # paper_ivc/ both have main.tex
     REG.append(Num(i, doc, anchor, printed, fn, src, how, kind, note, tol))
 
 
@@ -2224,6 +2225,7 @@ def build_photo_reports():
     build_photo_pilot1()
     build_photo_pilot2()
     build_photo_results()
+    build_ivc_photo()
 
 
 # pilot 1 (old wording "a large blue rubber ball"), archived for amendment 5
@@ -2556,6 +2558,114 @@ def build_photo_results():
         for m in PHOTO_MODELS.values()) and WS("photo_frame/ltx2")["window"]["beta_in_ci"][0] > 0
         and WS("photo_text/cosmos2_2b")["window"]["n_valid"] < 28, WSS,
         "window CIs: text rows contain 0, frame excludes 0; Cosmos still < 25 % valid", kind="claim")
+
+
+IVC = "paper_ivc/main.tex"
+
+
+def build_ivc_photo():
+    """paper_ivc/main.tex: the lines added or changed for the photo-scene check (2026-12-01). The rest of this
+    file's numbers are not registered yet (paper_ivc/README.md, open items)."""
+    D = IVC
+    PT = lambda m: J("v2", "photo_text_analysis.json")["results"][f"{m}/projectile"]
+    PF = lambda: J("v2", "photo_frame_analysis.json")["results"]["ltx2/projectile"]
+    SW = lambda k: J("v2", "photo_sweep_ci.json")[k]
+    VS = lambda m: J("v2", "photo_text_vs_main_text.json")[f"{m}/projectile"]
+    VF = lambda: J("v2", "photo_frame_vs_main_frame.json")["ltx2/projectile"]
+    PTS, SWS = "results_v2/photo_text_analysis.json", "results_v2/photo_sweep_ci.json"
+    readable = lambda: [m for m in PHOTO_MODELS.values() if PT(m)["n_valid"] >= 0.25 * PT(m)["n_clips"]]
+    null_holds = lambda: len(readable()) == 3 and all(
+        ci[0] < 0 < ci[1] for m in readable() for ci in (PT(m)["beta_in_ci"], SW(f"photo_text/{m}")["sweep_ci"]))
+    add(D, "photographs of walls and floors leaves the slope interval containing zero for every generator with enough",
+        "contains zero for every readable generator", null_holds, f"{PTS}; {SWS}",
+        "generators with >= 25% valid clips: clip and sweep CIs contain 0", kind="claim")
+    add(D, "when the projectile scene is rebuilt from photographed walls and floors.", "holds as well", null_holds,
+        f"{PTS}; {SWS}", "same", kind="claim")
+    runs6 = ("main_text", "api_text", "shaded_text", "main_frame", "photo_text", "photo_frame")
+    nclips = lambda: sum(len(recs(r, m)) for r in runs6 for m in run_models(r))
+    add(D, "physical systems (projectile, bouncing ball, inclined slide), in 5,992 generated clips. The results are",
+        "5,992", nclips, "runs/<run>/<model> records, six runs", "clips", kind="int")
+    from physweep import photo as PH
+    a = "ball, soft shadows and the floor in perspective. It is rendered at 1536$\\times$768 pixels and scaled to each"
+    add(D, a, "1536", lambda: PH.MASTER_W, "physweep/photo.py MASTER_W", "code constant", kind="int")
+    add(D, a, "768", lambda: PH.MASTER_H, "physweep/photo.py MASTER_H", "code constant", kind="int")
+    from physweep import validity as V
+    a = "contact shadow under the ball). In the photo style the object is found by its colour instead (hue 190 to"
+    add(D, a, "190", lambda: V.PHOTO_HUE[0], "physweep/validity.py PHOTO_HUE", "code constant")
+    a = "265\\textdegree, saturation at least 0.40, value at least 0.12), a rule fixed before any photo clip was"
+    add(D, a, "265", lambda: V.PHOTO_HUE[1], "physweep/validity.py PHOTO_HUE", "code constant")
+    add(D, a, "0.40", lambda: V.PHOTO_S_MIN, "physweep/validity.py PHOTO_S_MIN", "code constant")
+    add(D, a, "0.12", lambda: V.PHOTO_V_MIN, "physweep/validity.py PHOTO_V_MIN", "code constant")
+    pooled = lambda: photo_ctl()["results"]["pooled"]
+    a = "bounces in one second. The photo style was checked the same way before its run: 144 simulator clips, passed"
+    add(D, a, "144", lambda: pooled()["n"] if pooled()["n_valid"] == pooled()["n"] else -1, PHOTO_SRC,
+        "pooled n, all valid", kind="int")
+    a = "0.9969 (0.9964 to 0.9975) and a recovery error of 0.0016, and injected duplicates, camera drift and fading"
+    for i, v in enumerate(("0.9969", "0.9964", "0.9975")):
+        add(D, a, v, lambda i=i: pooled()["slope_in"][i], PHOTO_SRC, f"pooled slope_in[{i}]")
+    add(D, a, "0.0016", lambda: pooled()["PRE_in"][0], PHOTO_SRC, "pooled PRE_in")
+    add(D, a, "rejected", lambda: all(photo_ctl()["results"]["injection"][k]["labels"].get("valid", 0) == 0
+                                      for k in ("duplicate", "camera", "fade")), PHOTO_SRC, "injection labels",
+        kind="claim")
+    a = "on four, and the photo-scene check 560 clips on four, for 5,992 clips in total. Generation took about 275"
+    add(D, a, "560", lambda: sum(len(recs(r, m)) for r in ("photo_text", "photo_frame") for m in run_models(r)),
+        "runs/photo_text, runs/photo_frame", "clips", kind="int")
+    add(D, a, "5,992", nclips, "six runs", "clips", kind="int")
+    hrs = lambda rs: sum(gpu_hours_v2(r) for r in rs)
+    add(D, a, "275", lambda: hrs(runs6[:4]) + hrs(runs6[4:]), "gpu_hours_v2 (gen_seconds + load_seconds)",
+        "six runs", kind="approx", tol=0.5)
+    a = "GPU-hours on NVIDIA A100 and H200 GPUs (165.3 for the main sweep, 27.3, 24.2, 40.2 and 18.6 for the other"
+    for v, rs in (("165.3", ("main_text",)), ("27.3", ("api_text",)), ("24.2", ("shaded_text",)),
+                  ("40.2", ("main_frame",)), ("18.6", ("photo_text", "photo_frame"))):
+        add(D, a, v, lambda rs=rs: hrs(rs), "gpu_hours_v2", f"{'+'.join(rs)}")
+    add(D, "four runs; a discarded photo pilot took 5.6 more).", "5.6",
+        lambda: hrs(("photo_text_pilot1", "photo_frame_pilot1")), "gpu_hours_v2", "pilot-1 runs")
+    a = "the text channel and LTX-2 in the frame channel, 112 clips each, paired with their structured twins. The"
+    add(D, a, "112", lambda: {VS(m)["n_pairs"] for m in PHOTO_MODELS.values()} | {VF()["n_pairs"]} == {112} and 112,
+        "results_v2/photo_*_vs_main_*.json", "n_pairs", kind="int")
+    a = "Wan2.2-I2V-A14B dropped a frame-filling ball into 27 of its 28 clips. We corrected the wording and discarded"
+    add(D, a, "27", lambda: sum((r["max_area_ratio"] or 0) > 4 for r in pilot1("wan")[0]),
+        "runs/photo_text_pilot1/wan22_i2v_a14b", "max_area_ratio > 4; last frames inspected", kind="int")
+    add(D, a, "28", lambda: len(pilot1("wan")[0]), "same", "clips", kind="int")
+    a = "over sweeps (Fig.~\\ref{fig:photo}b,c). Cosmos-Predict2-2B is valid on 23 of 112 clips, too few to read its"
+    add(D, a, "23", lambda: PT("cosmos2_2b")["n_valid"], PTS, "n_valid", kind="int")
+    a = "slope. The rooms lower validity for DynamiCrafter (67 to 38 valid clips), which adds balls or lets the ball"
+    add(D, a, "67", lambda: VS("dynamicrafter")["valid_structured"], "photo_text_vs_main_text.json", "valid_structured",
+        kind="int")
+    add(D, a, "38", lambda: VS("dynamicrafter")["valid_shaded"], "photo_text_vs_main_text.json", "valid (photo)",
+        kind="int")
+    a = "grow, and for LTX-2 (72 to 34), which freezes or loses the ball (both $p<0.001$). In the frame channel LTX-2"
+    add(D, a, "72", lambda: VS("ltx2")["valid_structured"], "photo_text_vs_main_text.json", "valid_structured", kind="int")
+    add(D, a, "34", lambda: VS("ltx2")["valid_shaded"], "photo_text_vs_main_text.json", "valid (photo)", kind="int")
+    add(D, a, "p<0.001", lambda: max(VS("dynamicrafter")["mcnemar_p"], VS("ltx2")["mcnemar_p"]) < 0.001,
+        "photo_text_vs_main_text.json", "mcnemar_p", kind="claim")
+    a = "still follows the shown motion ($\\beta=1.75$; 0.59 to 2.79 over clips, 0.03 to 3.09 over sweeps), but its"
+    add(D, a, "1.75", lambda: PF()["beta_in"], "results_v2/photo_frame_analysis.json", "beta_in")
+    add(D, a, "0.59", lambda: PF()["beta_in_ci"][0], "results_v2/photo_frame_analysis.json", "beta_in_ci[0]")
+    add(D, a, "2.79", lambda: PF()["beta_in_ci"][1], "results_v2/photo_frame_analysis.json", "beta_in_ci[1]")
+    add(D, a, "0.03", lambda: SW("photo_frame/ltx2")["sweep_ci"][0], SWS, "sweep_ci[0]")
+    add(D, a, "3.09", lambda: SW("photo_frame/ltx2")["sweep_ci"][1], SWS, "sweep_ci[1]")
+    a = "estimates scatter widely, only 6 of its 48 clips at $g\\ge12$ are valid, and validity falls from 56 to 38"
+    hi = lambda: [r for r in recs("photo_frame", "ltx2") if r["system"] == "projectile" and r["theta"] >= 12]
+    add(D, a, "6", lambda: sum(r["label"] == "valid" for r in hi()), "runs/photo_frame/ltx2 rescored",
+        "valid clips with theta >= 12", kind="int")
+    add(D, a, "48", lambda: len(hi()), "same", "clips with theta >= 12", kind="int")
+    add(D, a, "56", lambda: VF()["valid_structured"], "results_v2/photo_frame_vs_main_frame.json", "valid_structured",
+        kind="int")
+    add(D, a, "38", lambda: VF()["valid_shaded"], "results_v2/photo_frame_vs_main_frame.json", "valid (photo)", kind="int")
+    add(D, "clips ($p=0.008$). The rooms therefore confirm the direction of the frame-channel effect, not its size.",
+        "0.008", lambda: VF()["mcnemar_p"], "results_v2/photo_frame_vs_main_frame.json", "mcnemar_p")
+    a = "changes none of these readings."
+    add(D, a, "changes none", lambda: all(
+        J("v2", "photo_window_sensitivity.json")["results"][f"photo_text/{m}"]["window"]["beta_in_ci"][0] < 0 <
+        J("v2", "photo_window_sensitivity.json")["results"][f"photo_text/{m}"]["window"]["beta_in_ci"][1]
+        for m in PHOTO_MODELS.values())
+        and J("v2", "photo_window_sensitivity.json")["results"]["photo_frame/ltx2"]["window"]["beta_in_ci"][0] > 0,
+        "results_v2/photo_window_sensitivity.json", "window CIs", kind="claim")
+    a = "Wan2.2-I2V-A14B, text channel, room 0, noise seed 1000, requested $g$ = 1.6, 9.8 and 25: eight frames of the"
+    man = lambda: json.load(open(os.path.join(REV, "figures", "figures_manifest.json")))["photo"]
+    add(D, a, "room 0, noise seed 1000", lambda: (man()["scene_seed"], man()["noise_seed"], man()["model"]) ==
+        (0, 1000, "wan22_i2v_a14b"), "figures/figures_manifest.json (v2_figures.py photo)", "selection", kind="claim")
 
 
 def main():

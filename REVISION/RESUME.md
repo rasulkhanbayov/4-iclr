@@ -27,7 +27,7 @@ comes from, see `PROVENANCE.md`.
   amended (amendment 5, "a blue ball …") and pilot 1 moved to `runs/photo_{text,frame}_pilot1`. Pilot 2 ran
   and was checked (Wan2.2 21/28 valid; see PHOTO_CHECK.md "Pilot 2"). Main run done and analysed 2026-11-30
   (PHOTO_CHECK.md "Results"): text-channel null holds on photo scenes (3 models read, Cosmos rate only); the
-  LTX-2 frame-channel slope stays above 0. Next: write it into `paper_ivc/` (T3 answer). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
+  LTX-2 frame-channel slope stays above 0. Written into `paper_ivc/` 2026-12-01 (Sec. 7.3, Table 6, Fig. 6). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
   not yet chosen.
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 

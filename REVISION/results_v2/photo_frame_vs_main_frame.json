@@ -1,0 +1,24 @@
+{
+ "ltx2/projectile": {
+  "n_pairs": 112,
+  "unmatched": 0,
+  "valid_structured": 56,
+  "valid_shaded": 38,
+  "valid_both": 26,
+  "only_structured": 30,
+  "only_shaded": 12,
+  "mcnemar_p": 0.007915897334896727,
+  "beta_in_structured": 0.9179328139352722,
+  "beta_in_structured_ci": [
+   0.2859819720198418,
+   1.459790686227752
+  ],
+  "beta_in_shaded": 1.7467531467438635,
+  "beta_in_shaded_ci": [
+   0.6939786844894064,
+   2.8462975885053865
+  ],
+  "rho_theta_hat": 0.06119658119658119,
+  "median_rel_change": 0.745645878170969
+ }
+}

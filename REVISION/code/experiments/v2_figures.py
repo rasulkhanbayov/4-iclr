@@ -63,6 +63,8 @@ SELECTION = {
     "static": "invalid_static: smallest maximum displacement",
     "fit": "invalid_fit with a clean single object of stable size, tracked in >= 95% of frames: lowest R^2",
     "trackers": "all valid clips whose second tracker disagrees, ordered by relative difference of the two estimates",
+    "photo_clips": "photo_text, Wan2.2-I2V-A14B: the first (scene seed, noise seed), in seed order, at which g = 1.6, "
+                   "9.8 and 25 are all valid",
 }
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "legend.fontsize": 7,
                      "xtick.labelsize": 7, "ytick.labelsize": 7, "pdf.fonttype": 42, "savefig.dpi": 300})
@@ -492,6 +494,81 @@ def fig_frame(manifest):
     ax.set_title("(e) first second only\n(exploratory, same rules)", pad=2)
     save(fig, "frame")
     manifest["frame"] = out
+
+
+def faded_strobe(fr, idx, thr=40):
+    """Faded strobe for textured backgrounds (a per-pixel minimum would merge the ball with dark texture): the
+    background is the median of the chosen frames; each frame's changed pixels are pasted over it with opacity
+    rising from 0.2 (earliest) to 1 (latest)."""
+    st = fr[idx].astype(float)
+    bg = np.median(st, axis=0)
+    out = bg.copy()
+    for k, f in enumerate(st):
+        m = np.abs(f - bg).max(axis=-1) > thr
+        al = 0.2 + 0.8 * k / max(len(st) - 1, 1)
+        out[m] = (1 - al) * out[m] + al * f[m]
+    return out.clip(0, 255).astype(np.uint8)
+
+
+def fig_photo(manifest):
+    from physweep import photo, render as Rr
+    from physweep.conditioning import PROJECTILE_CLEARANCE_PX
+    fig = plt.figure(figsize=(FULL_W, 3.9))
+    gsp = fig.add_gridspec(2, 4, width_ratios=[1, 1, 1, 1.35], wspace=0.06, hspace=0.18,
+                           left=0.005, right=0.995, top=0.95, bottom=0.11)
+    out = dict(rooms=photo.load_cfg()["rooms"])
+    for s_ in range(4):                                  # (a) the conditioning frame of each room, g = 9.8
+        master = Rr.simulate_projectile(g=9.8, seed=s_, ground_clearance_px=PROJECTILE_CLEARANCE_PX, style="photo")[0]
+        ax = fig.add_subplot(gsp[0, s_])
+        ax.imshow(photo.analysis_square(master[:1])[0])
+        ax.set_xticks([]), ax.set_yticks([])
+        ax.set_title(f"(a) room {s_}", pad=2)
+
+    m, run = "wan22_i2v_a14b", "photo_text"
+    ok = {(r["scene_seed"], r["noise_seed"], r["theta"]): r for r in records(m, run)
+          if r["system"] == "projectile" and is_valid(r)}
+    gs = (1.6, 9.8, 25)
+    seeds = next((s_, z) for s_ in range(4) for z in range(1000, 1004) if all((s_, z, g) in ok for g in gs))
+    out.update(model=m, run=run, scene_seed=seeds[0], noise_seed=seeds[1], clips=[])
+    for i, g in enumerate(gs):                           # (b) three valid clips, same seeds
+        r = ok[(seeds[0], seeds[1], g)]
+        ax = fig.add_subplot(gsp[1, i])
+        fr = frames_rgb(r, run=run)
+        a, b = fitted_window(r)
+        idx = np.unique(np.linspace(a, b - 1, 8).round().astype(int))
+        ax.imshow(faded_strobe(fr, idx))
+        cx, cy = track(r, "blob_cx"), track(r, "blob_cy")
+        ax.plot(cx[a:b], cy[a:b], color="#d62728", lw=0.9)
+        ax.set_xticks([]), ax.set_yticks([])
+        ax.set_title(f"(b) $g$ = {g:g}, $\\hat g$ = {r['theta_hat']:.2f}", pad=2)
+        out["clips"].append(dict(clip_id=r["clip_id"], theta=g, theta_hat=r["theta_hat"], frames_shown=idx.tolist()))
+
+    ax = fig.add_subplot(gsp[1, 3])                      # (c) medians, valid clips
+    pos = ax.get_position()
+    ax.set_position([pos.x0 + 0.06, pos.y0, pos.width - 0.065, pos.height])
+    grid = [1.6, 5, 7, 9.8, 12, 15, 25]
+    ax.axvspan(5, 15, color="0.92", lw=0)
+    ax.plot([0, 26], [0, 26], color="0.4", ls="--", lw=0.8)
+    series = [("dynamicrafter", "photo_text", "-"), ("wan22_i2v_a14b", "photo_text", "-"), ("ltx2", "photo_text", "-"),
+              ("cosmos2_2b", "photo_text", ":"), ("ltx2", "photo_frame", "-")]
+    cmap = plt.get_cmap("tab10")
+    out["medians"] = {}
+    for j, (mm, rr, ls) in enumerate(series):
+        rs = [r for r in records(mm, rr) if r["system"] == "projectile" and is_valid(r)]
+        med = [np.median([r["theta_hat"] for r in rs if r["theta"] == g]) if
+               sum(r["theta"] == g for r in rs) >= 2 else np.nan for g in grid]
+        out["medians"][f"{rr}/{mm}"] = [None if not np.isfinite(x) else float(x) for x in med]
+        lab = {"wan22_i2v_a14b": "Wan2.2-A14B", "cosmos2_2b": "Cosmos-2B*"}.get(mm, label_name(mm)) + \
+            (", frame" if rr == "photo_frame" else "")
+        ax.plot(grid, med, marker="o", ms=2.3, lw=0.8 if rr == "photo_text" else 1.4, ls=ls,
+                color="k" if rr == "photo_frame" else cmap(j), label=lab)
+    ax.set_xlim(0, 26), ax.set_ylim(-4, 33)
+    ax.set_xlabel("requested $g$ (m s$^{-2}$)", labelpad=1), ax.set_ylabel("median $\\hat g$", labelpad=1)
+    ax.set_title("(c) median $\\hat g$, valid clips", pad=2)
+    ax.legend(loc="upper left", frameon=False, fontsize=5.5, handlelength=1.4, borderaxespad=0.2, ncol=2,
+              columnspacing=0.8)
+    save(fig, "photo")
+    manifest["photo"] = out
 
 
 def save(fig, name):
