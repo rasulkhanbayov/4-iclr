@@ -1,0 +1,90 @@
+{
+ "cosmos2_2b/projectile": {
+  "n_pairs": 112,
+  "unmatched": 0,
+  "valid_structured": 18,
+  "valid_shaded": 23,
+  "valid_both": 0,
+  "only_structured": 18,
+  "only_shaded": 23,
+  "mcnemar_p": 0.5327092552361137,
+  "beta_in_structured": -0.0013023703461066342,
+  "beta_in_structured_ci": [
+   -0.018480293826165162,
+   0.018170082951285468
+  ],
+  "beta_in_shaded": 0.05773402960966066,
+  "beta_in_shaded_ci": [
+   -0.029409711734388555,
+   0.12904225528690685
+  ],
+  "rho_theta_hat": null,
+  "median_rel_change": null
+ },
+ "dynamicrafter/projectile": {
+  "n_pairs": 112,
+  "unmatched": 0,
+  "valid_structured": 67,
+  "valid_shaded": 38,
+  "valid_both": 26,
+  "only_structured": 41,
+  "only_shaded": 12,
+  "mcnemar_p": 8.171334999262925e-05,
+  "beta_in_structured": 0.007178451687442472,
+  "beta_in_structured_ci": [
+   -0.0167521220818039,
+   0.032749871564573825
+  ],
+  "beta_in_shaded": 0.2742893202333981,
+  "beta_in_shaded_ci": [
+   -0.3451955212196748,
+   0.9073106352858649
+  ],
+  "rho_theta_hat": -0.3606837606837607,
+  "median_rel_change": 0.1397611903931236
+ },
+ "ltx2/projectile": {
+  "n_pairs": 112,
+  "unmatched": 0,
+  "valid_structured": 72,
+  "valid_shaded": 34,
+  "valid_both": 16,
+  "only_structured": 56,
+  "only_shaded": 18,
+  "mcnemar_p": 1.1091146210557397e-05,
+  "beta_in_structured": -0.05405359747850864,
+  "beta_in_structured_ci": [
+   -0.2617028390624261,
+   0.15402646786959026
+  ],
+  "beta_in_shaded": -0.06574760857794251,
+  "beta_in_shaded_ci": [
+   -0.576019109902207,
+   0.40265686093211683
+  ],
+  "rho_theta_hat": 0.5205882352941177,
+  "median_rel_change": 0.10135696003502623
+ },
+ "wan22_i2v_a14b/projectile": {
+  "n_pairs": 112,
+  "unmatched": 0,
+  "valid_structured": 85,
+  "valid_shaded": 79,
+  "valid_both": 61,
+  "only_structured": 24,
+  "only_shaded": 18,
+  "mcnemar_p": 0.44079906734259566,
+  "beta_in_structured": 0.04932621889465802,
+  "beta_in_structured_ci": [
+   -0.09433618959221153,
+   0.22309683588200763
+  ],
+  "beta_in_shaded": 0.055331161349751114,
+  "beta_in_shaded_ci": [
+   -0.0761469605746433,
+   0.19651975185995205
+  ],
+  "rho_theta_hat": 0.300423056583818,
+  "median_rel_change": 0.04956434659997683
+ }
+}

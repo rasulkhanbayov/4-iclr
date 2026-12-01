@@ -639,3 +639,20 @@ the mask ignores pixels, so 5 clips fail the size check although their flights f
 the main run (`PHOTO_CHECK.md`, "Pilot 2"): no further amendment; a fit-window shape check is reported as a
 sensitivity; all five rows run in full. No slope, ρ or PRE computed. Registry: `build_photo_pilot2()`.
 Next: `bash slurm/v2/submit_sweep.sh photo` (~12.8 GPU-h).
+
+## 2026-11-30 — photo-scene check: main run analysed (T3 answered)
+
+Jobs 485259/485260 (user-submitted): 5 rows × 112 clips, no error, amended prompt throughout. Rescored (4 of 560
+labels change at a threshold edge). Analysed exactly as fixed in `PHOTO_CHECK.md`; results in its new "Results"
+section. Text channel on photo scenes: every in-range slope interval (clip and sweep) contains 0 and excludes 1
+for DynamiCrafter (0.27 [−0.34, 0.88]), Wan2.2-A14B (0.06 [−0.08, 0.21]) and LTX-2 (−0.07 [−0.58, 0.39]);
+Cosmos is 23/112 valid (< 25 %), so only its rate is reported. Valid rates fall for DynamiCrafter (67 → 38) and
+LTX-2 (72 → 34), McNemar p < 0.001. Frame channel (LTX-2): β = 1.75 [0.59, 2.79], sweep [0.03, 3.09], both
+exclude 0: the channel finding holds on photo scenes (direction, not size). Fit-window shape sensitivity
+changes no reading.
+
+- New: `experiments/v2_photo_sweep.py` (sweep CIs, photo rows and structured twins → `photo_sweep_ci.json`),
+  `experiments/v2_photo_window.py` (fit-window shape sensitivity → `photo_window_sensitivity.json`).
+- Fixed: `v2_style_compare.py` printed "shaded" as the style name for any run; the markdown now takes the style
+  from the run name (JSON keys unchanged; `shaded_text_vs_main_text.md` regenerates byte-identical).
+- Registry: `build_photo_results()`.

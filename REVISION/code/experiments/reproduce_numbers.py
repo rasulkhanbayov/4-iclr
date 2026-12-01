@@ -69,7 +69,8 @@ CODE_FILES = ["physweep_metrics.py", "physweep/metrics_v3.py", "physweep/decompo
               "physweep/fits.py", "physweep/runio.py", "physweep/render.py", "physweep/generators.py",
               "physweep/configs/systems.yaml", "experiments/e2_extrapolation.py", "experiments/v2_analyze.py",
               "experiments/reproduce_numbers.py", "physweep/photo.py", "physweep/configs/photo_scenes.yaml",
-              "physweep/configs/photo_assets.json", "experiments/v2_photo_control.py"]
+              "physweep/configs/photo_assets.json", "experiments/v2_photo_control.py", "experiments/v2_photo_sweep.py",
+              "experiments/v2_photo_window.py", "experiments/v2_style_compare.py", "physweep/prompts.py"]
 
 _USED: dict[str, set] = collections.defaultdict(set)    # entry id -> input files
 _CLIPS: dict[str, list] = collections.defaultdict(list)  # entry id -> clip keys aggregated
@@ -2222,6 +2223,7 @@ def build_photo_reports():
     add(D, a, "17", lambda: sum(v[0] + v[1] for v in gh().values()), RS, "pilot + main", kind="approx", tol=0.5)
     build_photo_pilot1()
     build_photo_pilot2()
+    build_photo_results()
 
 
 # pilot 1 (old wording "a large blue rubber ball"), archived for amendment 5
@@ -2402,6 +2404,158 @@ def build_photo_pilot2():
         src("dynamicrafter"), "twins valid", kind="claim")
     add(D, "  67/112 over the full structured design.", "67", lambda: J("v2", "main_text_analysis.json")["results"][
         "dynamicrafter/projectile"]["n_valid"], "results_v2/main_text_analysis.json", "n_valid", kind="int")
+
+
+PHOTO_MODELS = {"DynamiCrafter": "dynamicrafter", "Wan2.2-A14B": "wan22_i2v_a14b", "LTX-2": "ltx2",
+                "Cosmos-Predict2-2B": "cosmos2_2b"}
+
+
+def build_photo_results():
+    D = PHOTO_DOC
+    PT = lambda m: J("v2", "photo_text_analysis.json")["results"][f"{m}/projectile"]
+    PF = lambda: J("v2", "photo_frame_analysis.json")["results"]["ltx2/projectile"]
+    MT = lambda m: J("v2", "main_text_analysis.json")["results"][f"{m}/projectile"]
+    VS = lambda m: J("v2", "photo_text_vs_main_text.json")[f"{m}/projectile"]
+    SW = lambda k: J("v2", "photo_sweep_ci.json")[k]
+    WS = lambda k: J("v2", "photo_window_sensitivity.json")["results"][k]
+    FR = lambda: J("v2", "photo_frame_frame.json")
+    MF = lambda: J("v2", "main_frame_frame.json")
+    PTS, PFS = "results_v2/photo_text_analysis.json (v2_analyze.py)", "results_v2/photo_frame_analysis.json"
+    VSS, SWS = "results_v2/photo_text_vs_main_text.json (v2_style_compare.py)", "results_v2/photo_sweep_ci.json"
+    WSS = "results_v2/photo_window_sensitivity.json (v2_photo_window.py)"
+
+    def raw_photo():
+        out = []
+        for run, models in (("photo_text", PHOTO_MODELS.values()), ("photo_frame", ["ltx2"])):
+            for m in models:
+                out += [(run, m, r) for r in recs(run, m)]
+        return out
+    a = "Jobs 485259 (A100) and 485260 (H200): 112 clips per row (the 28 pilot-2 clips plus 84 new), every clip ID unique,"
+    add(D, a, "112", lambda: {len(recs(run, m)) for run, models in (("photo_text", PHOTO_MODELS.values()),
+                                                                  ("photo_frame", ["ltx2"])) for m in models} == {112}
+        and 112, "runs/photo_text/<model>, runs/photo_frame/ltx2 clips_rescored.jsonl", "rows per row", kind="int")
+    add(D, a, "every clip ID unique, no error, amended prompt", lambda: (
+        len({(run, m, r["clip_id"]) for run, m, r in raw_photo()}) == len(raw_photo()) == 560
+        and not any("error" in r for _, _, r in raw_photo())
+        and all(r["prompt"].startswith("a blue ball") for _, _, r in raw_photo())),
+        "same", "clip_id, error, prompt fields", kind="claim")
+    a = "no generation error, the amended prompt in every record. Rescored as usual (`v2_rescore.py`; 4 of 560 labels"
+    add(D, a, "4", lambda: sum(r.get("original_label") != r["label"] for _, _, r in raw_photo()), "same",
+        "original_label != label", kind="int")
+    add(D, a, "560", lambda: len(raw_photo()), "same", "clips", kind="int")
+    for name, m, vp, vs_, p_ in [("DynamiCrafter", "dynamicrafter", "38", "67", "< 0.001"),
+                                 ("Wan2.2-A14B", "wan22_i2v_a14b", "79", "85", "0.44"),
+                                 ("LTX-2", "ltx2", "34", "72", "< 0.001"),
+                                 ("Cosmos-Predict2-2B", "cosmos2_2b", "23", "18", "0.53")]:
+        anchor = f"| {name} | {vp}/112 | {vs_}/112 |"
+        add(D, anchor, vp, lambda m=m: PT(m)["n_valid"], PTS, "n_valid", kind="int")
+        add(D, anchor, "112", lambda m=m: PT(m)["n_clips"], PTS, "n_clips", kind="int")
+        add(D, anchor, vs_, lambda m=m: VS(m)["valid_structured"], VSS, "valid_structured (twins)", kind="int")
+        if p_.startswith("<"):
+            add(D, anchor, p_, lambda m=m: VS(m)["mcnemar_p"] < 0.001, VSS, "mcnemar_p < 0.001", kind="claim")
+        else:
+            add(D, anchor, p_, lambda m=m: VS(m)["mcnemar_p"], VSS, "mcnemar_p (exact, two-sided)")
+    VALID_PHOTO = {"DynamiCrafter": 38, "Wan2.2-A14B": 79, "LTX-2": 34, "Cosmos-Predict2-2B": 23}
+    rows = {"DynamiCrafter": ("dynamicrafter", "0.27", "−0.34", "0.88", "−0.36", "0.86", "0.007", "−0.015", "0.031"),
+            "Wan2.2-A14B": ("wan22_i2v_a14b", "0.06", "−0.08", "0.21", "−0.04", "0.17", "0.049", "−0.098", "0.235"),
+            "LTX-2": ("ltx2", "−0.07", "−0.58", "0.39", "−0.39", "0.21", "−0.054", "−0.262", "0.154"),
+            "Cosmos-Predict2-2B": ("cosmos2_2b", "0.06", "−0.03", "0.12", "−0.001", "0.093", "−0.001", "−0.020", "0.017")}
+    for name, (m, b, lo, hi, slo, shi, bs, bslo, bshi) in rows.items():
+        anchor = f"| {name} | {VALID_PHOTO[name]}/112 |"
+        add(D, anchor, b, lambda m=m: PT(m)["beta_in"], PTS, "beta_in")
+        add(D, anchor, lo, lambda m=m: PT(m)["beta_in_ci"][0], PTS, "beta_in_ci[0] (clip bootstrap, 2000, seed 0)")
+        add(D, anchor, hi, lambda m=m: PT(m)["beta_in_ci"][1], PTS, "beta_in_ci[1]")
+        add(D, anchor, slo, lambda m=m: SW(f"photo_text/{m}")["sweep_ci"][0], SWS, "sweep_ci[0] (sweep_boot, 2000, seed 0)")
+        add(D, anchor, shi, lambda m=m: SW(f"photo_text/{m}")["sweep_ci"][1], SWS, "sweep_ci[1]")
+        src = "results_v2/main_text_analysis.json"
+        add(D, anchor, bs, lambda m=m: MT(m)["beta_in"], src, "structured beta_in")
+        add(D, anchor, bslo, lambda m=m: MT(m)["beta_in_ci"][0], src, "structured beta_in_ci[0]")
+        add(D, anchor, bshi, lambda m=m: MT(m)["beta_in_ci"][1], src, "structured beta_in_ci[1]")
+    read3 = ["dynamicrafter", "wan22_i2v_a14b", "ltx2"]
+    a = "1. Rule 1 holds for DynamiCrafter, Wan2.2-A14B and LTX-2: on photo scenes every in-range slope interval (clip and"
+    add(D, a, "all intervals contain 0 and exclude 1", lambda: all(
+        ci[0] < 0 < ci[1] and ci[1] < 1 for m in read3
+        for ci in (PT(m)["beta_in_ci"], SW(f"photo_text/{m}")["sweep_ci"])), f"{PTS}; {SWS}", "clip and sweep CIs",
+        kind="claim")
+    add(D, "2. No model meets rule 2 (no photo slope excludes 0).", "no slope excludes 0", lambda: all(
+        PT(m)["beta_in_ci"][0] < 0 < PT(m)["beta_in_ci"][1] for m in PHOTO_MODELS.values()), PTS, "clip CIs",
+        kind="claim")
+    a = "3. Cosmos-Predict2-2B is valid on 23/112 clips (21 %), below 25 %: its slope is not read (shown in brackets"
+    add(D, a, "21", lambda: 100 * PT("cosmos2_2b")["valid_rate"], PTS, "100 x valid_rate")
+    add(D, a, "23", lambda: PT("cosmos2_2b")["n_valid"], PTS, "n_valid", kind="int")
+    a = "   above only for completeness). Its clips fail mainly the fit gate (86 invalid_fit, 3 invalid_shape), mostly a"
+    add(D, a, "86", lambda: PT("cosmos2_2b")["labels"]["invalid_fit"], PTS, "labels.invalid_fit", kind="int")
+    add(D, a, "3", lambda: PT("cosmos2_2b")["labels"]["invalid_shape"], PTS, "labels.invalid_shape", kind="int")
+    a = "4. Valid rates fall on photo scenes for DynamiCrafter (67 → 38) and LTX-2 (72 → 34), both McNemar p < 0.001;"
+    add(D, a, "67 → 38, 72 → 34, p < 0.001", lambda: (VS("dynamicrafter")["valid_structured"], PT("dynamicrafter")["n_valid"],
+        VS("ltx2")["valid_structured"], PT("ltx2")["n_valid"]) == (67, 38, 72, 34)
+        and max(VS("dynamicrafter")["mcnemar_p"], VS("ltx2")["mcnemar_p"]) < 0.001, VSS, "valid counts, mcnemar_p",
+        kind="claim")
+    a = "   they do not change detectably for Wan2.2-A14B (85 → 79) or Cosmos-Predict2-2B (18 → 23). The failures are"
+    add(D, a, "85 → 79, 18 → 23, not detectable", lambda: (VS("wan22_i2v_a14b")["valid_structured"], PT("wan22_i2v_a14b")["n_valid"],
+        VS("cosmos2_2b")["valid_structured"], PT("cosmos2_2b")["n_valid"]) == (85, 79, 18, 23)
+        and min(VS("wan22_i2v_a14b")["mcnemar_p"], VS("cosmos2_2b")["mcnemar_p"]) > 0.05, VSS, "valid counts, mcnemar_p",
+        kind="claim")
+    a = "   (LTX-2, 77 invalid_fit)."
+    add(D, a, "77", lambda: PT("ltx2")["labels"]["invalid_fit"], PTS, "labels.invalid_fit", kind="int")
+    a = "   those seen in the pilots: added or growing balls (DynamiCrafter, 65 invalid_shape), frozen or vanishing balls"
+    add(D, a, "65", lambda: PT("dynamicrafter")["labels"]["invalid_shape"], PTS, "labels.invalid_shape", kind="int")
+    shares = lambda m: J("v2", "photo_text_analysis.json")["results"][f"{m}/projectile"]["decomposition"]
+    a = "   detectable for all four (0.00 to 0.16, permutation p ≥ 0.16); the scene share is 0.12 to 0.38."
+    add(D, a, "0.00", lambda: min(shares(m)["corrected"]["request"] for m in PHOTO_MODELS.values()), PTS,
+        "min corrected request share")
+    add(D, a, "0.16", lambda: max(shares(m)["corrected"]["request"] for m in PHOTO_MODELS.values()), PTS,
+        "max corrected request share")
+    add(D, a, "p ≥ 0.16", lambda: min(shares(m)["p_value"]["request"] for m in PHOTO_MODELS.values()) >= 0.16, PTS,
+        "min permutation p (request)", kind="claim")
+    add(D, a, "0.12", lambda: min(shares(m)["corrected"]["scene"] for m in PHOTO_MODELS.values()), PTS,
+        "min corrected scene share")
+    add(D, a, "0.38", lambda: max(shares(m)["corrected"]["scene"] for m in PHOTO_MODELS.values()), PTS,
+        "max corrected scene share")
+    a = "Frame channel (LTX-2, rule 4): β = 1.75 [0.59, 2.79] over clips, sweep interval [0.03, 3.09]; both exclude 0"
+    add(D, a, "1.75", lambda: PF()["beta_in"], PFS, "beta_in")
+    add(D, a, "0.59", lambda: PF()["beta_in_ci"][0], PFS, "beta_in_ci[0]")
+    add(D, a, "2.79", lambda: PF()["beta_in_ci"][1], PFS, "beta_in_ci[1]")
+    add(D, a, "0.03", lambda: SW("photo_frame/ltx2")["sweep_ci"][0], SWS, "sweep_ci[0]")
+    add(D, a, "3.09", lambda: SW("photo_frame/ltx2")["sweep_ci"][1], SWS, "sweep_ci[1]")
+    a = "(38/112 valid; request share 0.38, p = 0.002). The frame-channel finding holds on photo scenes. The estimate is"
+    add(D, a, "38", lambda: PF()["n_valid"], PFS, "n_valid", kind="int")
+    add(D, a, "0.38", lambda: PF()["decomposition"]["corrected"]["request"], PFS, "corrected request share")
+    add(D, a, "0.002", lambda: PF()["decomposition"]["p_value"]["request"], PFS, "permutation p (request)")
+    a = "above the structured 0.92 and the sweep interval's lower end is close to 0, so the photo run confirms the"
+    add(D, a, "0.92", lambda: frame_an()["ltx2/projectile"]["beta_in"], "results_v2/main_frame_analysis.json",
+        "ltx2/projectile beta_in")
+    a = "direction, not the size. Key frames are reproduced (median error 0.22 px). Early rebounds (the ball bounces"
+    kf = lambda: FR()["ltx2/projectile"]
+    add(D, a, "0.22", lambda: kf()["key_frame_err_median"], "results_v2/photo_frame_frame.json",
+        "key_frame_err_median (px)")
+    a = "before touching the floor line) are as common as in the structured frame run: 50/112 here, 48/112 there."
+    add(D, a, "50", lambda: FR()["ltx2/projectile"]["early_rebound"]["frame"]["n"], "results_v2/photo_frame_frame.json",
+        "early_rebound.frame.n", kind="int")
+    add(D, a, "48", lambda: MF()["ltx2/projectile"]["early_rebound"]["frame"]["n"], "results_v2/main_frame_frame.json",
+        "early_rebound.frame.n", kind="int")
+    a = "and in-range β, whole clip → fit window: Wan2.2-A14B photo 79 → 91, β 0.06 → 0.02 [−0.15, 0.17]; LTX-2 frame photo"
+    for v, f_, kind in [("79", lambda: WS("photo_text/wan22_i2v_a14b")["whole"]["n_valid"], "int"),
+                        ("91", lambda: WS("photo_text/wan22_i2v_a14b")["window"]["n_valid"], "int"),
+                        ("0.06", lambda: WS("photo_text/wan22_i2v_a14b")["whole"]["beta_in"], "num"),
+                        ("0.02", lambda: WS("photo_text/wan22_i2v_a14b")["window"]["beta_in"], "num"),
+                        ("−0.15", lambda: WS("photo_text/wan22_i2v_a14b")["window"]["beta_in_ci"][0], "num"),
+                        ("0.17", lambda: WS("photo_text/wan22_i2v_a14b")["window"]["beta_in_ci"][1], "num")]:
+        add(D, a, v, f_, WSS, "photo_text/wan22_i2v_a14b whole/window", kind=kind)
+    a = "38 → 42, β 1.75 → 1.96 [0.94, 2.89]. The structured twins change as well (Wan2.2-A14B 85 → 96), so the variant is"
+    for v, f_, kind in [("38", lambda: WS("photo_frame/ltx2")["whole"]["n_valid"], "int"),
+                        ("42", lambda: WS("photo_frame/ltx2")["window"]["n_valid"], "int"),
+                        ("1.96", lambda: WS("photo_frame/ltx2")["window"]["beta_in"], "num"),
+                        ("0.94", lambda: WS("photo_frame/ltx2")["window"]["beta_in_ci"][0], "num"),
+                        ("2.89", lambda: WS("photo_frame/ltx2")["window"]["beta_in_ci"][1], "num"),
+                        ("96", lambda: WS("main_text/wan22_i2v_a14b")["window"]["n_valid"], "int")]:
+        add(D, a, v, f_, WSS, "whole/window", kind=kind)
+    a = "Sensitivity (fixed in \"Pilot 2\"): checking shape only on the frames the fit uses changes no reading. Valid clips"
+    add(D, a, "changes no reading", lambda: all(
+        (WS(f"photo_text/{m}")["window"]["beta_in_ci"][0] < 0 < WS(f"photo_text/{m}")["window"]["beta_in_ci"][1])
+        for m in PHOTO_MODELS.values()) and WS("photo_frame/ltx2")["window"]["beta_in_ci"][0] > 0
+        and WS("photo_text/cosmos2_2b")["window"]["n_valid"] < 28, WSS,
+        "window CIs: text rows contain 0, frame excludes 0; Cosmos still < 25 % valid", kind="claim")
 
 
 def main():

@@ -199,6 +199,50 @@ Baseline, structured scenes (`results_v2/main_text_analysis.json`, projectile, s
 5. Variance shares: the scene factor now includes room appearance, so the scene share is not comparable
    one-to-one with the main run's; report it with that caveat.
 
+## Results (main run, 2026-11-30)
+
+Jobs 485259 (A100) and 485260 (H200): 112 clips per row (the 28 pilot-2 clips plus 84 new), every clip ID unique,
+no generation error, the amended prompt in every record. Rescored as usual (`v2_rescore.py`; 4 of 560 labels
+change between the in-memory frames and the saved MP4, all at the edge of a threshold). Files:
+`photo_text_analysis.{json,md}`, `photo_frame_analysis.{json,md}` (`v2_analyze.py`), `photo_text_vs_main_text.{json,md}`
+(`v2_style_compare.py`), `photo_frame_frame.{json,md}` (`v2_frame_analysis.py`), `photo_sweep_ci.json`
+(`v2_photo_sweep.py`), `photo_window_sensitivity.json` (`v2_photo_window.py`).
+
+Text channel, photo vs. structured twins (same 112 keys):
+
+| model | valid photo | valid structured | McNemar p | β photo [clip CI] | β photo, sweep CI | β structured [clip CI] |
+|---|---|---|---|---|---|---|
+| DynamiCrafter | 38/112 | 67/112 | < 0.001 | 0.27 [−0.34, 0.88] | [−0.36, 0.86] | 0.007 [−0.015, 0.031] |
+| Wan2.2-A14B | 79/112 | 85/112 | 0.44 | 0.06 [−0.08, 0.21] | [−0.04, 0.17] | 0.049 [−0.098, 0.235] |
+| LTX-2 | 34/112 | 72/112 | < 0.001 | −0.07 [−0.58, 0.39] | [−0.39, 0.21] | −0.054 [−0.262, 0.154] |
+| Cosmos-Predict2-2B | 23/112 | 18/112 | 0.53 | (0.06 [−0.03, 0.12]) | ([−0.001, 0.093]) | −0.001 [−0.020, 0.017] |
+
+Reading, by the rules fixed above:
+1. Rule 1 holds for DynamiCrafter, Wan2.2-A14B and LTX-2: on photo scenes every in-range slope interval (clip and
+   sweep) contains 0, and every one also excludes 1. The text-channel null is not an artifact of plain scenes for
+   these models.
+2. No model meets rule 2 (no photo slope excludes 0).
+3. Cosmos-Predict2-2B is valid on 23/112 clips (21 %), below 25 %: its slope is not read (shown in brackets
+   above only for completeness). Its clips fail mainly the fit gate (86 invalid_fit, 3 invalid_shape), mostly a
+   ball that stays near its start (pilot frames).
+4. Valid rates fall on photo scenes for DynamiCrafter (67 → 38) and LTX-2 (72 → 34), both McNemar p < 0.001;
+   they do not change detectably for Wan2.2-A14B (85 → 79) or Cosmos-Predict2-2B (18 → 23). The failures are
+   those seen in the pilots: added or growing balls (DynamiCrafter, 65 invalid_shape), frozen or vanishing balls
+   (LTX-2, 77 invalid_fit).
+5. Variance shares (rule 5: the scene factor now includes the room): the request share is small and not
+   detectable for all four (0.00 to 0.16, permutation p ≥ 0.16); the scene share is 0.12 to 0.38.
+
+Frame channel (LTX-2, rule 4): β = 1.75 [0.59, 2.79] over clips, sweep interval [0.03, 3.09]; both exclude 0
+(38/112 valid; request share 0.38, p = 0.002). The frame-channel finding holds on photo scenes. The estimate is
+above the structured 0.92 and the sweep interval's lower end is close to 0, so the photo run confirms the
+direction, not the size. Key frames are reproduced (median error 0.22 px). Early rebounds (the ball bounces
+before touching the floor line) are as common as in the structured frame run: 50/112 here, 48/112 there.
+
+Sensitivity (fixed in "Pilot 2"): checking shape only on the frames the fit uses changes no reading. Valid clips
+and in-range β, whole clip → fit window: Wan2.2-A14B photo 79 → 91, β 0.06 → 0.02 [−0.15, 0.17]; LTX-2 frame photo
+38 → 42, β 1.75 → 1.96 [0.94, 2.89]. The structured twins change as well (Wan2.2-A14B 85 → 96), so the variant is
+not specific to the photo scenes.
+
 ## Cost
 
 Median per-clip generation time in the main runs (`main_text`; LTX-2 frame channel from `main_frame`) times
