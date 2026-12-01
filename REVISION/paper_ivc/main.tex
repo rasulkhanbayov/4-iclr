@@ -7,7 +7,7 @@
 \documentclass[preprint,12pt]{elsarticle}   % switch to [preprint,review,12pt] for double spacing if the guide asks
 
 \usepackage{amsmath,amssymb,amsthm}
-\usepackage{booktabs,graphicx,xcolor}
+\usepackage{booktabs,array,graphicx,xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{siunitx}
 \usepackage{lineno}
@@ -576,10 +576,12 @@ Figure~\ref{fig:frame} shows the clips.
 
 \begin{table}[!htbp]
 \centering
-\caption{Frame channel against text channel, same generator and system. ``s'': sweep-level bootstrap
-interval (whole seed passes resampled).}
+\caption{Frame channel against text channel, same generator and system. Key-frame error: median distance
+between the ball in the output and in the frames it was given. Intervals: bootstrap over clips and over whole
+(scene seed, noise seed) sweeps; ``--'': too few valid clips or sweeps.}
 \label{tab:frame}
-\resizebox{\textwidth}{!}{\input{tables/frame.tex}}
+\small
+\input{tables/frame.tex}
 \end{table}
 
 \paragraph{Continuation of a prefix}
@@ -735,10 +737,55 @@ frame's ball moves by 0.2, 1.1 and 7.3\,px at $e=0.7$, 0.8 and 0.9.
 
 \section{Variance decomposition}
 \label{app:decomp}
-\todo{Expand from \texttt{physweep/decomposition.py}: dummy coding, LMG over the three factors, the adjusted
-correction $(k-1)/(n-p)$ times the residual share, permutation and bootstrap settings, the \texttt{confounded}
-flag for designs in which scene and noise cannot be separated, and the self-test of
-\texttt{results\_v2/design\_selftest.json}.}
+The decomposition is computed for every model and system with at least eight valid clips from at least two
+noise seeds. The three factors are the requested value (categorical, so that a nonlinear response also
+counts), the scene seed and the noise seed. Each is dummy-coded with its first level dropped.
+
+\paragraph{Shares}
+For every subset $S$ of the factor set $F$ we fit $\thetah$ on the dummies of $S$ by least squares and record
+$R^2(S)$, with $R^2(\emptyset)=0$. The Lindeman--Merenda--Gold share of factor $f$ is the $R^2$ it adds when
+it enters, averaged over all orders of entry:
+\begin{equation}
+s_f=\sum_{S\subseteq F\setminus\{f\}}\frac{|S|!\,(|F|-|S|-1)!}{|F|!}\,\bigl[R^2(S\cup\{f\})-R^2(S)\bigr].
+\end{equation}
+The three shares and the residual share $1-R^2(F)$ sum to one; the residual holds interactions and
+unstructured noise. Because invalid clips leave cells of the crossed design empty, the factors are
+correlated, and averaging over orders makes the shares independent of the order in which factors enter.
+
+\paragraph{Chance correction and tests}
+With four levels a factor explains part of the residual variance by chance. A factor with $k_f$ levels
+picks up about $(k_f-1)/(n-q)$ of the unexplained variance, where $n$ is the number of clips and
+$q=1+\sum_f(k_f-1)$ the number of model parameters, so we report $\max\bigl(0,\,s_f-(k_f-1)/(n-q)\,(1-R^2(F))\bigr)$,
+the adjusted-$R^2$ correction applied to each factor. A factor's $p$-value comes from 500 permutations of
+its labels, $p=(1+\#\{s_f^{\text{perm}}\ge s_f\})/501$; intervals for the shares come from 300 bootstrap
+resamples of clips.
+
+\paragraph{Confounding}
+If every scene seed occurs with exactly one noise seed and vice versa, as in a design that uses one seed for
+both, the two factors cannot be separated: the decomposition flags this and only their combined share is
+meaningful. The crossed design used here is never confounded.
+
+\paragraph{Self-test}
+Before any generator was run, the decomposition was tested on synthetic $\thetah$ over the same projectile
+design (seven values, four scene seeds, four noise seeds) with 40\% of clips removed at random, as invalid
+clips would be (Table~\ref{tab:selftest}). Each mechanism adds its own component to a constant: the request
+itself, a random offset per noise seed or per scene seed, both offsets, large unstructured noise, or nothing
+but a global default with small noise. The criterion is that each corrected share lies within 0.10 of the
+share of variance its component actually generates in the kept clips, and that no factor reaches $p<0.01$ in
+the two mechanisms without structure. This criterion and the chance correction were set after a first
+self-test run, which showed that fixed target shares and a correction by the mean permutation share were
+biased; no generator had been run at that point. All six mechanisms pass, and a design with one seed for
+scene and noise is flagged as confounded.
+
+\begin{table}[h]
+\centering
+\caption{Decomposition self-test on synthetic data (200 permutations). True share: variance of the
+mechanism's component over the variance of $\thetah$ in the kept clips; it can exceed one slightly when the
+component and the noise are negatively correlated in the sample.}
+\label{tab:selftest}
+\small
+\input{tables/selftest.tex}
+\end{table}
 
 \section{Why a fit on $\theta$ alone is not enough}
 \label{app:prop}
@@ -754,8 +801,47 @@ on the seed. \todo{Full proof from the WACV appendix (Sec.~S3); human sign-off s
 
 \section{Generator settings}
 \label{app:settings}
-\todo{Guidance scale, steps, negative prompt, resolution handling and frame-rate source per model; the prompts
-of all three systems; DynamiCrafter code commit 859021927d8e and interpolation checkpoint revision 5163d01.}
+\paragraph{Inputs}
+The renderer draws a 256$\times$256 frame. It is upscaled with nearest-neighbour interpolation to the
+generator's height and padded at the sides with its edge pixels to the generator's width; the photo scenes
+are rendered at 1536$\times$768 and scaled with Lanczos interpolation, then cropped at the sides. For analysis,
+the centre square of every generated frame is resized back to 256$\times$256, so the physics square is the
+same in input and output. All diffusers pipelines run in bfloat16 with the weights pinned to the revisions of
+Table~\ref{tab:models} and the noise seed passed as a CUDA generator. DynamiCrafter runs through its own
+inference script at code commit 859021927d8e, with the \texttt{DynamiCrafter\_512} checkpoint at revision
+9eb8744 for the text channel and the interpolation checkpoint at revision 5163d01 for pair mode.
+
+\paragraph{Sampling}
+Table~\ref{tab:settings} lists the remaining settings. Every diffusers generator receives the same negative
+prompt, ``blurry, distorted, artifacts, morphing, multiple objects, text, watermark''. The frame interval used
+in the fit is $1/\text{fps}$ with the frame rate each generator declares (Table~\ref{tab:models}), except in
+pair mode (Appendix~\ref{app:recovery}).
+
+\begin{table}[h]
+\centering
+\caption{Sampling settings per generator.}
+\label{tab:settings}
+\small
+\input{tables/settings.tex}
+\end{table}
+
+\paragraph{Prompts}
+Table~\ref{tab:prompts} gives the text-channel prompt for every value of the three sweeps. The wording is
+that of the WACV version except for one qualifier: ``violent rapid acceleration'' became ``very rapid
+acceleration'' for all generators, because the Cosmos guardrail blocked ``violent''. The frame channel uses
+one neutral prompt per system that states no value, for example ``a dark ball moving under gravity on a
+plain background, simple physics simulation''. The photo scenes use the projectile prompt with ``a dark ball
+falling on a plain background'' replaced by ``a blue ball falling in a room'' and ``simple physics
+simulation'' by ``realistic video'', and the neutral prompt ``a blue ball moving under gravity in a room,
+realistic video''.
+
+\begin{table}[h]
+\centering
+\caption{Text-channel prompts (structured and shaded scenes), verbatim. $\langle\theta\rangle$ is the requested value, written with one decimal for $g$ and two for $e$ and $\mu$; values that share the rest of the prompt are grouped.}
+\label{tab:prompts}
+\footnotesize
+\input{tables/prompts.tex}
+\end{table}
 
 \section{Full text-channel results}
 \label{app:full}

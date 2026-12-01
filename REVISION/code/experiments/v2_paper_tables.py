@@ -126,20 +126,27 @@ def tab_text_full():
 
 
 def tab_frame():
+    """Frame vs text channel, two rows per model and system (restructured 2026-12-01: the single-row layout had
+    to be scaled down to fit the text width)."""
     fr = J("main_frame_frame.json")
+    ci = lambda c: "--" if not c else f"[{n(c[0])}, {n(c[1])}]"
     rows = []
     for key in ["ltx2/projectile", "ltx2/inclined_slide", "ltx2/bouncing_ball", "cosmos2_2b/projectile",
                 "cosmos2_2b/inclined_slide", "cosmos2_2b/bouncing_ball", "dynamicrafter/projectile",
                 "dynamicrafter/inclined_slide", "wan22_i2v_a14b/projectile", "wan22_i2v_a14b/inclined_slide"]:
         d = fr[key]
         m, s = key.split("/")
-        f, t = d["frame"], d["text"]
-        rows.append(f"{NAME[m]} & {SYSNAME[s]} & {d['frame_mode']} & {n(d['key_frame_err_median'])} & "
-                    f"{f['n_valid']}/{f['n_clips']} & {beta(f, sweep=True)} & {t['n_valid']}/{t['n_clips']} & {beta(t)} \\\\")
-    body = ("\\begin{tabular}{@{}lll r rl rl@{}}\n\\toprule\n"
-            " & & & key-frame & \\multicolumn{2}{c}{frame channel} & \\multicolumn{2}{c}{text channel} \\\\\n"
-            "\\cmidrule(lr){5-6}\\cmidrule(l){7-8}\n"
-            "Generator & system & mode & err. (px) & valid & $\\beta$ [clip CI]\\textsuperscript{s}[sweep CI] & valid & $\\beta$ [95\\% CI] \\\\\n"
+        rows.append(f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{NAME[m]}, {SYSNAME[s]}}} ({d['frame_mode']} mode, "
+                    f"key-frame error {n(d['key_frame_err_median'])}\\,px)}} \\\\")
+        for ch, e in (("frame", d["frame"]), ("text", d["text"])):
+            b = n(e["beta_in"]) if "beta_in" in e else "--"
+            rows.append(f"\\quad {ch} & {e['n_valid']}/{e['n_clips']} & {b} & {ci(e.get('beta_in_ci'))} & "
+                        f"{ci(e.get('beta_in_ci_sweep'))} \\\\")
+        rows.append("\\addlinespace")
+    rows = rows[:-1]
+    body = ("\\begin{tabular}{@{}l r r l l@{}}\n\\toprule\n"
+            "& & & \\multicolumn{2}{c}{$\\beta$, 95\\% CI} \\\\\n\\cmidrule(l){4-5}\n"
+            "Channel & valid & $\\beta$ & over clips & over sweeps \\\\\n"
             "\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
     write("frame.tex", body)
 
@@ -246,8 +253,84 @@ def tab_photo():
     write("photo.tex", body)
 
 
+def tab_selftest():
+    """Appendix B: decomposition self-test on synthetic data (results_v2/design_selftest.json)."""
+    d = J("design_selftest.json")["decomposition"]
+    names = {"faithful": "request", "noise_locked": "noise seed", "scene_locked": "scene seed",
+             "mixed_scene_noise": "scene + noise", "pure_noise": "pure noise", "global_default": "global default"}
+    rows = []
+    for k, lab in names.items():
+        e = d[k]
+        c, t, pv = e["corrected"], e["true"], e["p_value"]
+        f3 = lambda x: "/".join(f"{x[f]:.2f}" for f in ("request", "scene", "noise"))
+        rows.append(f"{lab} & {f3(c)} & {f3(t)} & {'/'.join(f'{pv[f]:.3f}' for f in ('request', 'scene', 'noise'))} & "
+                    f"{'pass' if e['ok'] else 'fail'} \\\\")
+    body = ("\\begin{tabular}{@{}l lll l@{}}\n\\toprule\n"
+            "Mechanism & corrected share & true share & permutation $p$ & result \\\\\n"
+            " & \\multicolumn{3}{c}{request / scene / noise} & \\\\\n\\midrule\n"
+            + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+    write("selftest.tex", body)
+
+
+# HunyuanVideo15ImageToVideoPipeline takes no guidance argument; it uses the guider shipped with the weights:
+# guider/guider_config.json of hunyuanvideo-community/HunyuanVideo-1.5-Diffusers-480p_i2v at 5a700ee8
+# (ClassifierFreeGuidance, guidance_scale 6.0; read 2026-12-01).
+HUNYUAN_GUIDER = 6.0
+
+
+def tab_settings():
+    """Appendix D: sampling settings per generator (physweep/generators.py MODEL_SPECS)."""
+    from physweep.generators import MODEL_SPECS
+    notes = {"ltx": "frame rate 24 passed to the pipeline",
+             "cogvideox": "VAE tiling",
+             "dynamicrafter": "own inference script; DDIM, $\\eta=1$, guidance rescale 0.7, trailing timesteps, "
+                              "frame stride 24 (5 in pair mode)",
+             "cogvideox15_i2v": "VAE tiling",
+             "wan22_ti2v_5b": "VAE in float32",
+             "wan22_i2v_a14b": "second-expert guidance 3.5; VAE in float32",
+             "hunyuan15_i2v": "guidance from the repository's guider config; size taken from the image; VAE tiling",
+             "ltx2": "frame rate 24; frame channel: LTX2ConditionPipeline, 9-frame prefix at index 0",
+             "cosmos2_2b": "fps 16 passed to the pipeline; NVIDIA guardrail on; frame channel: 5-frame prefix"}
+    rows = []
+    for m in ORDER:
+        sp = MODEL_SPECS[m]
+        g = HUNYUAN_GUIDER if m == "hunyuan15_i2v" else sp["guidance"]
+        neg = "no" if m == "dynamicrafter" else "yes"
+        rows.append(f"{NAME[m]} & {g:g} & {sp['steps']} & {neg} & {notes[m]} \\\\")
+    body = ("\\begin{tabular}{@{}l r r c >{\\raggedright\\arraybackslash}p{0.45\\textwidth}@{}}\n\\toprule\n"
+            "Generator & guid. & steps & neg. & other settings \\\\\n\\midrule\n"
+            + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+    write("settings.tex", body)
+
+
+def tab_prompts():
+    """Appendix D: the text-channel prompts, verbatim from physweep/prompts.py. Grid values that share a prompt
+    up to the stated number are grouped; the number is shown as <theta>."""
+    from physweep.design import theta_grid
+    from physweep.prompts import build_prompt
+    rows = []
+    for s in SYS:
+        groups = {}
+        for th, _ in sorted(theta_grid(s)):
+            pr = build_prompt(s, th)
+            for fmt in (f"{th:.2f}", f"{th:.1f}"):
+                if fmt in pr:
+                    pr = pr.replace(fmt, "$\\langle\\theta\\rangle$", 1)
+                    break
+            else:
+                raise ValueError(f"value {th} not found in prompt: {pr}")
+            groups.setdefault(pr, []).append(th)
+        for pr, ths in groups.items():
+            rows.append(f"{SYSNAME[s]} & {', '.join(f'{t:g}' for t in ths)} & {pr} \\\\")
+        rows.append("\\addlinespace")
+    rows = rows[:-1]
+    body = ("\\begin{tabular}{@{}>{\\raggedright\\arraybackslash}p{0.12\\textwidth} >{\\raggedright\\arraybackslash}p{0.12\\textwidth} >{\\raggedright\\arraybackslash}p{0.66\\textwidth}@{}}\n\\toprule\n"
+            "System & $\\theta$ & prompt \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+    write("prompts.tex", body)
+
+
 def main():
-    tab_text_main(); tab_shares(); tab_text_full(); tab_frame(); tab_injection(); tab_raters(); tab_models(); tab_photo()
+    tab_text_main(); tab_shares(); tab_text_full(); tab_frame(); tab_injection(); tab_raters(); tab_models(); tab_photo(); tab_selftest(); tab_settings(); tab_prompts()
 
 
 if __name__ == "__main__":

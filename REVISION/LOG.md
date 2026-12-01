@@ -668,3 +668,18 @@ Corrected while writing: photo GPU time follows the draft's convention (generati
 the photo runs and 5.6 h for the discarded pilot 1, not the generation-only 18.1 and 4.5 first drafted.
 `v2_style_compare.py --run photo_frame --base main_frame` added the frame row's paired test (56 → 38 valid,
 p = 0.008). Registry: `build_ivc_photo()` (first registered lines of paper_ivc/main.tex).
+
+## 2026-12-01 — paper_ivc: appendices B and D written, Table 7 restructured, every number registered
+
+- Appendix B (variance decomposition): LMG shares, chance correction, permutation and bootstrap settings,
+  confounding flag, and the synthetic self-test (new generated Table B.9). The text states that the self-test
+  criterion and the chance correction were set after a first self-test run (LOG step 3), not before.
+- Appendix D (generator settings): how inputs are fitted to each canvas, revisions and DynamiCrafter commits,
+  negative prompt, frame-rate source; generated tables of sampling settings (D.10) and the verbatim prompts (D.11,
+  grouped by template). HunyuanVideo-1.5 takes guidance from its repository's guider config (6.0 at 5a700ee8;
+  fetched from the public repo since the weights are deleted locally), recorded in `v2_paper_tables.py`.
+- Table 7 (frame vs text channel) restructured: one heading line per model and system, five columns, normal
+  size. `array` package added to the preamble (ragged-right table columns).
+- Registry: `build_ivc_main()` registers every number in `paper_ivc/main.tex` outside the photo lines (286 IVC
+  entries in total: 283 match, 1 external, 2 qualitative). Compiles with tectonic, 35 pages, only the two
+  pre-existing overfull-box warnings.
