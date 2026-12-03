@@ -683,3 +683,17 @@ p = 0.008). Registry: `build_ivc_photo()` (first registered lines of paper_ivc/m
 - Registry: `build_ivc_main()` registers every number in `paper_ivc/main.tex` outside the photo lines (286 IVC
   entries in total: 283 match, 1 external, 2 qualitative). Compiles with tectonic, 35 pages, only the two
   pre-existing overfull-box warnings.
+
+## 2026-12-01 (later) — authors, Appendix C proof, step-report slips, highlights
+
+- Authors entered in `paper_ivc/main.tex`: Rasul Khanbayov, Hasan Kurban (affiliations, corresponding author and
+  CRediT roles still open; elsarticle does not accept \todo inside \affiliation, so the placeholder is plain text).
+- Appendix C: full proposition and proof. (i)-(iii) adapted from the WACV appendix Sec. S3 without the PRI /
+  leave-one-out selection-rule parts the IVC draft does not use; new part (iv) derives the population LMG shares
+  under the seed-conditional model (noise share sigma_c^2 / (sigma_c^2 + sigma_eps^2), request share 0), which
+  is what links the proposition to the decomposition. Sign-off by the authors still open.
+- Fixed in the draft: seven `Appendix~\ref{...}` printed "Appendix Appendix X" (elsarticle's \ref already
+  includes the word); now `\ref{...}`.
+- STEP1/STEP5 reports: the four registered slips corrected (45/65, 345, 0–11, 3.65), with correction notes at the
+  end of each report; registry entries updated, so the known mismatches drop from 12 to 8 (all in `paper/`).
+- Highlights: bullet 3 now mentions the photographed-room check (84 characters).

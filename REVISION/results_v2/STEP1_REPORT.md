@@ -22,7 +22,7 @@ Simulator clips with injected artifacts (5 seeds × in-range grid):
 |---|---|---|---|---|
 | clean | 65/65 | 1.000 | ≤ 0.04 | 65/65 |
 | still object (projectile, slide) | 45/45 | — | — | 45/45 (flagged static) |
-| dripping fragments | 46/65 | 0.99–1.00 | 0.72 (proj.), 3.72 (slide) | **0** |
+| dripping fragments | 45/65 | 0.99–1.00 | 0.72 (proj.), 3.72 (slide) | **0** |
 | duplicated object | 63/65 | 1.000 | 0.50 (proj.), 3.12 (slide) | **0** |
 | ballooning object | 45/65 | 1.000 | 0.91 (proj.), 5.38 (slide) | **0** |
 
@@ -41,7 +41,7 @@ rejected. This directly answers reviewer Novy (N1).
 | inclined slide / LTX | 35 | 11 | 8 | 3 | 0 | 6 | −0.464 | −0.037 |
 | inclined slide / DynamiCrafter | 35 | 25 | 9 | 16 | 0 | 8 | 0.703 | 0.665 |
 | pendulum ζ / DynamiCrafter | 30 | 4 | 0 | 1 | 3 | 0 | — | — |
-| all other 10 pairs | 360 | 0 | 0 | 0 | 0 | 0 | — | — |
+| all other 10 pairs | 345 | 0 | 0 | 0 | 0 | 0 | — | — |
 | **total** | **630** | **95** | **38** | **50** | **7** | **33** | | |
 
 **60% of clips that passed the old gate (57/95) are not valid measurements.**
@@ -105,3 +105,6 @@ video in step 5.
    the static outputs.
 3. The validity layer is part of the protocol from here on, and every new run
    saves its video.
+
+
+**Corrections (2026-12-01, found by `reproduce_numbers.py`):** dripping fragments pass the fit gate in 45/65 clips, not 46/65 (`validity_injection.json` was regenerated on 2026-10-17 for amendment 3, and one dripping clip then fell below the gate); the ten pairs without a fit-gate pass hold 345 clips (630 − 285), not 360.

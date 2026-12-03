@@ -28,9 +28,11 @@
 
 \title{PhysWeep: measuring whether image-to-video generators realize a requested physical parameter}
 
-% TODO (authors): names, affiliations, corresponding author (\cortext / \ead)
-\author[1]{Author Names}
-\affiliation[1]{organization={Affiliation}}
+% TODO (authors): affiliations (merge into one \affiliation if shared) and corresponding author (\cortext / \ead)
+\author[1]{Rasul Khanbayov}
+\author[2]{Hasan Kurban}
+\affiliation[1]{organization={AFFILIATION TO BE ADDED}}
+\affiliation[2]{organization={AFFILIATION TO BE ADDED}}
 
 \begin{abstract}
 Image-to-video generators are increasingly used as controllable simulators, yet benchmarks of their physics
@@ -235,7 +237,7 @@ Lindeman--Merenda--Gold (Shapley) decomposition, which handles the missing cells
 share is corrected for chance with the adjusted-$R^2$ correction, and its significance is tested by permuting
 that factor's labels (500 permutations). A large request share means the generator follows the request; a
 large noise share means the same scene and request give different results under different noise; a large
-scene share means the conditioning layout fixes the result. Appendix~\ref{app:prop} shows why this
+scene share means the conditioning layout fixes the result. \ref{app:prop} shows why this
 decomposition is needed: a fit of $\thetah$ on $\theta$ alone, such as a prior-reversion model, cannot
 distinguish a generator whose output is fixed by its noise seed from one that is merely noisy.
 
@@ -333,9 +335,9 @@ per value and scene seed, 152 per model).
 Generated frames are center-cropped and resized to the 256\,px analysis frame of the renderer, so tracks and
 fits use the renderer's coordinates. The tracker takes the centroid of pixels within 30 grey levels of the
 ball above the floor line. Each clip is fitted in its model's declared frame rate, since frame rates range
-from 8 to 24 frames per second across generators (Appendix~\ref{app:settings}). For the projectile and the
+from 8 to 24 frames per second across generators (\ref{app:settings}). For the projectile and the
 slide the fit uses only frames before the ball reaches the floor, because a generated landing and rest would
-bend the fit. A fit with $R^2<0.8$ yields no measurement. Appendix~\ref{app:recovery} gives the estimators,
+bend the fit. A fit with $R^2<0.8$ yields no measurement. \ref{app:recovery} gives the estimators,
 the contact rule and the time base of each conditioning mode.
 
 \subsection{Validity layer}
@@ -662,7 +664,7 @@ ball, not natural video, and they cover only the projectile. Three systems and
 one family of prompts are covered, and only open models; commercial models were not tested. The frame
 channel depends on what each model accepts, so its comparison spans four models and two input modes. The
 scene/noise split rests on four levels of each factor, which limits the precision of the shares
-(Appendix~\ref{app:decomp}). Clip-level bootstrap intervals ignore the clustering of clips by seed, which is
+(\ref{app:decomp}). Clip-level bootstrap intervals ignore the clustering of clips by seed, which is
 why the frame-channel claim also uses a sweep-level interval. Three validity rules and two sensitivity
 analyses were defined after inspecting data; they are marked as such, and neither sensitivity analysis
 changes a conclusion. The photo prompt was corrected after a pilot, before the main photo run. HunyuanVideo-1.5's outputs may not be shown in some jurisdictions under its license
@@ -681,7 +683,7 @@ accepts an image with a prompt or conditioning frames, including those that clai
 
 %% ============================================================================================================
 \section*{CRediT authorship contribution statement}
-\todo{CRediT roles per author}
+\textbf{Rasul Khanbayov}: \todo{CRediT roles}. \textbf{Hasan Kurban}: \todo{CRediT roles}.
 
 \section*{Declaration of competing interest}
 \todo{e.g. ``The authors declare that they have no known competing financial interests or personal
@@ -789,15 +791,66 @@ component and the noise are negatively correlated in the sample.}
 
 \section{Why a fit on $\theta$ alone is not enough}
 \label{app:prop}
-Let the sweep be crossed, so that the noise seed $z$ is independent of $\theta$, and suppose
-$\thetah(\theta,z)=c(z)+\varepsilon$ with a non-constant $c$ and noise $\varepsilon$ of mean zero independent of
-$(\theta,z)$. Then the least-squares prior-reversion fit
-$\thetah=\alpha\theta+(1-\alpha)\theta_0+\varepsilon$ has $\hat\alpha\to0$, its implied default converges to
-$\mathbb{E}_z[c(z)]$, a value no single generation realizes, and every predictor that depends on $\theta$ alone
-has population $R^2=0$. None of these statements uses $\operatorname{Var}_z c(z)>0$: they hold equally when
-$c$ is constant and the noise is large. A fit on $\theta$ therefore cannot separate output fixed by the noise
-seed from unstructured noise, while the decomposition of Section~\ref{sec:decomp} can, because it conditions
-on the seed. \todo{Full proof from the WACV appendix (Sec.~S3); human sign-off still open.}
+\paragraph{Model}
+The sweep is crossed: every requested value $\theta_i$ is run with every noise seed $z_j$, so $z$ is
+independent of $\theta$ by construction. A generator with a seed-conditional default returns
+$\thetah=c(z)+\varepsilon$, with $\mathbb{E}[\varepsilon]=0$, $\operatorname{Var}(\varepsilon)=\sigma_\varepsilon^2$,
+$\varepsilon$ independent of $(\theta,z)$, and $\sigma_c^2=\operatorname{Var}_z[c(z)]$. The crossing is
+essential. If each requested value were run with its own seeds, $c$ could vary systematically with $\theta$,
+and a generator whose output is fixed entirely by its seed could return a slope near one, which would read as
+faithfulness.
+
+\begin{proposition}
+\label{prop:misspec}
+Under this model, with a grid of at least two requested values and $\sigma_c^2+\sigma_\varepsilon^2>0$:
+(i) the least-squares fit $\thetah=\alpha\theta+b$ has $\hat\alpha\xrightarrow{p}0$;
+(ii) $\hat b\xrightarrow{p}\mathbb{E}_z[c(z)]$, and so does the implied default $\hat\theta_0=\hat b/(1-\hat\alpha)$
+of the prior-reversion form $\thetah=\alpha\theta+(1-\alpha)\theta_0$;
+(iii) every measurable predictor $h(\theta)$ has population $R^2=0$ for $\thetah$, and the leave-one-value-out
+$R^2$ of a fit on $\theta$ converges in probability to 0;
+(iv) in the population, the noise seed explains the share $\sigma_c^2/(\sigma_c^2+\sigma_\varepsilon^2)$ of the
+variance of $\thetah$ and the request explains none.
+Statements (i) to (iii) do not use $\sigma_c^2>0$ and hold unchanged when $c$ is constant and
+$\sigma_\varepsilon^2$ is large; only (iv) separates the two cases.
+\end{proposition}
+
+\begin{proof}
+(i) $\operatorname{Cov}(\theta,\thetah)=\operatorname{Cov}(\theta,c(z))+\operatorname{Cov}(\theta,\varepsilon)=0$:
+the first term vanishes because the crossed design makes $z$ independent of $\theta$, the second because
+$\varepsilon$ is independent of $\theta$. The least-squares slope is
+$\widehat{\operatorname{Cov}}(\theta,\thetah)/\widehat{\operatorname{Var}}(\theta)$, which converges in
+probability to $0/\operatorname{Var}(\theta)=0$ by the weak law, with $\operatorname{Var}(\theta)>0$ because
+the grid has at least two values.
+
+(ii) $\hat b=\overline{\thetah}-\hat\alpha\bar\theta\xrightarrow{p}\mathbb{E}[\thetah]=\mathbb{E}_z[c(z)]$, and
+dividing by $1-\hat\alpha\to1$ gives the same limit. This limit is a population average: when $c$ takes two
+well-separated values it need not lie near either, so the fitted default describes no individual generation.
+
+(iii) For any measurable $h$,
+$\mathbb{E}[(\thetah-h(\theta))^2]=\operatorname{Var}(\thetah)+\mathbb{E}[(\mathbb{E}[\thetah]-h(\theta))^2]$,
+the cross term vanishing because $\thetah$ is independent of $\theta$. This is minimized at
+$h\equiv\mathbb{E}[\thetah]$ with value $\operatorname{Var}(\thetah)$, so the population $R^2$ is 0. The
+leave-one-value-out residual and total sums, divided by the number of clips, are averages converging in
+probability to $\operatorname{Var}(\thetah)>0$, so their ratio converges to 1 and the leave-one-value-out
+$R^2$ converges to 0 by the continuous mapping theorem.
+
+(iv) Because $c(z)$ and $\varepsilon$ are independent,
+$\operatorname{Var}(\thetah)=\sigma_c^2+\sigma_\varepsilon^2$. The conditional means are
+$\mathbb{E}[\thetah\mid z]=c(z)$, $\mathbb{E}[\thetah\mid\theta]=\mathbb{E}_z[c(z)]$, a constant, and
+$\mathbb{E}[\thetah\mid\theta,z]=c(z)$. The population $R^2$ of a set of categorical factors is the variance
+of the conditional mean given those factors over $\operatorname{Var}(\thetah)$, so $R^2(\emptyset)=0$,
+$R^2(\{\text{request}\})=0$ and $R^2(\{\text{noise}\})=R^2(\{\text{request},\text{noise}\})=\sigma_c^2/(\sigma_c^2+
+\sigma_\varepsilon^2)$. The Lindeman--Merenda--Gold share of \ref{app:decomp} averages the gain in
+$R^2$ over the orders of entry; the request adds 0 in either order and the noise seed adds
+$\sigma_c^2/(\sigma_c^2+\sigma_\varepsilon^2)$ in either order. A scene seed that does not enter $c$ adds 0 in
+every order in the same way.
+\end{proof}
+
+A fit of $\thetah$ on $\theta$ alone therefore cannot tell a generator whose output is fixed by its noise seed
+from one that is merely noisy, while the decomposition of Section~\ref{sec:decomp} can, because it conditions on
+the seed; its finite-sample estimates carry the chance correction of \ref{app:decomp}.
+\todo{Parts (i) to (iii) and their proofs are adapted from the WACV appendix (Sec.~S3); part (iv) is new.
+Human sign-off still open for all four.}
 
 \section{Generator settings}
 \label{app:settings}
@@ -815,7 +868,7 @@ inference script at code commit 859021927d8e, with the \texttt{DynamiCrafter\_51
 Table~\ref{tab:settings} lists the remaining settings. Every diffusers generator receives the same negative
 prompt, ``blurry, distorted, artifacts, morphing, multiple objects, text, watermark''. The frame interval used
 in the fit is $1/\text{fps}$ with the frame rate each generator declares (Table~\ref{tab:models}), except in
-pair mode (Appendix~\ref{app:recovery}).
+pair mode (\ref{app:recovery}).
 
 \begin{table}[h]
 \centering

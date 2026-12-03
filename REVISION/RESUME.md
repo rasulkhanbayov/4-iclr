@@ -35,15 +35,15 @@ comes from, see `PROVENANCE.md`.
 
 ## Open items found while archiving (fix during the rewrite)
 
-`PROVENANCE.md` → "Problems found" lists 12 numbers that do not match the data. They are all small and
-none changes a conclusion:
+`PROVENANCE.md` → "Problems found" lists 8 numbers that do not match the data, all in the WACV text in
+`paper/`, which will not be resubmitted. They are all small and none changes a conclusion:
 - main.tex: the three plausibility correlations are attached to the wrong models; CogVideoX's scores are
   not "1 or 5, never 2–4" (11 clips scored 3); "within-seed dispersion 0.03–0.13" excludes the paper's
   own ±0.2; "μ̂≈1.80 across the whole grid" holds in-range only.
 - appendix.tex: the ω out-of-range grid still says {0.5, 1, 8, 12} (F7 was fixed only in main.tex); the
   VLM pass's "0.3 h" is 0.17 h of logged scoring time.
-- STEP1/STEP5 reports: four small slips (46/65 → 45/65 after amendment 3; 360 → 345; label changes
-  0–11, not 1–11; Hunyuan median at g = 25 is 3.65).
+- STEP1/STEP5 reports: the four small slips were corrected on 2026-12-01 (correction notes at the end of
+  each report).
 - Unreproducible from data: the 25.3 GB / 14.25 GB VRAM figures and "A100 40 GB" (v1 never logged them;
   the Panther v1 runs used A100 80 GB PCIe), and the step 3 repeated-draw test (119/120, 0/40), which
   was never saved. To recreate it, add a fixed-seed repeated-draw mode to `v2_design_selftest.py`.

@@ -1,0 +1,5 @@
+Measures whether video generators realize a requested physical parameter
+Validity checks reject broken objects that fit physical laws almost perfectly
+Nine generators ignore physics stated in text; a photographed-room check confirms it
+Sampling noise, more than the request, sets the physics a generator produces
+One model follows gravity shown in frames; VLM plausibility raters miss all this

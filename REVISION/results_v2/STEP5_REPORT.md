@@ -58,7 +58,7 @@ others < 3 MB).
 **Completion:** `main_text` 9 × 304/304 clips, `api_text` 7 × 152/152; 0
 errors, no resubmits. Measured compute: **192.5 GPU-h** (generation + model
 load) against the 190 estimate. Rescoring (16 parallel CPU processes)
-changed only 1–11 labels per model (in-memory frames vs saved mp4).
+changed only 0–11 labels per model (in-memory frames vs saved mp4).
 Full tables: `results_v2/main_text_analysis.md`; confirmed-only check:
 `results_v2/main_text_confirmed_analysis.md`.
 
@@ -80,7 +80,7 @@ CogVideoX1.5 53.
    form: it is the sampling noise, not the scene, for most models.**
 3. **HunyuanVideo-1.5 partly responds to the request:** median ĝ 1.1 for the
    "Moon" request (1.6), rising from ~6–7 at g = 5–9.8 to ~9.4 at 12–15, then
-   3.7 at g = 25; Spearman ρ 0.47; in-range β 0.08 [−0.30, 0.37] (noisy).
+   3.65 at g = 25; Spearman ρ 0.47; in-range β 0.08 [−0.30, 0.37] (noisy).
    Wan2.2-A14B's request share comes only from the low out-of-range e = 0.2
    (ê 0.82 vs 0.96–0.99 elsewhere).
 4. **Physically impossible but real behaviours appear among valid clips**
@@ -100,3 +100,6 @@ seed); shares are relative to each pair's own total variance, which is
 small where the ball barely moves (e.g. slides at μ̂ ≈ tan 60°); with 4
 levels per factor the scene/noise split has the ±0.05–0.14 accuracy found in
 step 3.
+
+
+**Corrections (2026-12-01, found by `reproduce_numbers.py`):** rescoring changed 0–11 labels per model, not 1–11 (CogVideoX1.5 had none); HunyuanVideo-1.5's median ĝ at g = 25 is 3.65 (eight valid clips, middle values 3.56 and 3.73), not 3.7.

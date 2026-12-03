@@ -9,19 +9,20 @@ Tables in `tables/` are generated, never edited: `code/experiments/v2_paper_tabl
 archived analysis outputs in `results_v2/`. Figures come from `figures/` (`code/experiments/v2_figures.py`).
 `refs.bib` = `paper/main.bib` with the placeholder author lists filled from the arXiv API, the duplicate
 Morpheus entry (`newtonianreal2026`) merged into `zhang2025morpheus` under its current title and author order,
-and ten new entries. `highlights.txt`: 5 bullets, 72-80 characters (Elsevier: at most 85).
+and ten new entries. `highlights.txt`: 5 bullets, 72-84 characters (Elsevier: at most 85); bullet 3 mentions the photo check (2026-12-01).
 The WACV paper in `paper/` is unchanged.
 
 ## Open items
 
 Authors only:
-- Author names, affiliations, corresponding author; CRediT; competing interests; funding; acknowledgements.
+- Affiliations, corresponding author, CRediT roles (authors: Rasul Khanbayov, Hasan Kurban, entered 2026-12-01); competing interests; funding; acknowledgements.
 - Data availability: release URL (plan step 9 not done; HunyuanVideo-1.5 and LTX-2 license questions first).
 - Generative-AI declaration: confirm the drafted wording (Elsevier's general policy: before the references).
 - Figure 2 (pipeline, PaperBanana prompt in `figure2_paperbanana_prompt.md`); placeholder box in the draft.
 - The IVC Guide for Authors could not be fetched (403 to automated access). Check in a browser: review model
   (single- or double-anonymized), length limits, abstract length, keywords, graphical abstract.
-- Proposition in Appendix C: the full proof (WACV appendix Sec. S3) still needs your sign-off.
+- Proposition in Appendix C: full statement and proof written 2026-12-01. Parts (i)-(iii) are adapted from the
+  WACV appendix (Sec. S3); part (iv), the population shares under the model, is new. All four need your sign-off.
 
 Writing done 2026-12-01: Appendix B (decomposition: shares, chance correction, tests, confounding, self-test
 with Table B.9 `tables/selftest.tex`) and Appendix D (inputs, sampling settings Table D.10 `tables/settings.tex`,

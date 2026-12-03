@@ -1067,12 +1067,11 @@ def build_steps():
         lambda: f"{inj_sum('still', 'valid_static', two)}/{inj_sum('still', 'n', two)}", inj_src,
         "valid_static / n", kind="str")
     for kind_, anchor, fit, r2rng, rels in [
-            ("drip", "| dripping fragments | 46/65 |", "46/65", ("0.99", "1.00"), ("0.72", "3.72")),
+            ("drip", "| dripping fragments | 45/65 |", "45/65", ("0.99", "1.00"), ("0.72", "3.72")),
             ("duplicate", "| duplicated object | 63/65 |", "63/65", ("1.000", None), ("0.50", "3.12")),
             ("balloon", "| ballooning object | 45/65 |", "45/65", ("1.000", None), ("0.91", "5.38"))]:
         add(D1, anchor, fit, (lambda k=kind_: f"{inj_sum(k, 'fit_gate_pass')}/{inj_sum(k, 'n')}"), inj_src, "fit gate / n",
-            kind="str", note="validity_injection.json was regenerated on 2026-10-17 for amendment 3 (floor-strip "
-            "pixels ignored); one dripping clip then fell below the fit gate. STEP1 still shows the 2026-10-15 run.")
+            kind="str")
         meds = (lambda k=kind_: [inj_median(k, s, "r2") for s in ("projectile", "bouncing_ball", "inclined_slide")])
         add(D1, anchor, r2rng[0], (lambda f=meds: min(f())), inj_src, "min per-system median R2 (fit-gate passes)")
         if r2rng[1]:
@@ -1100,12 +1099,12 @@ def build_steps():
                 continue
             add(D1, anchor, str(v), (lambda f=f, k=key: f(va(k))), f"{va_src}:{key}", va_how,
                 kind="int" if isinstance(v, int) else "num")
-    add(D1, "| all other 10 pairs | 360 |", "10",
+    add(D1, "| all other 10 pairs | 345 |", "10",
         lambda: sum(1 for k in J("v2", "validity_reanalysis.json")["summaries"] if va(k)["n_fit_ok"] == 0), va_src,
         "pairs with no fit-gate pass", kind="int")
-    add(D1, "| all other 10 pairs | 360 |", "360",
+    add(D1, "| all other 10 pairs | 345 |", "345",
         lambda: sum(va(k)["n"] for k in J("v2", "validity_reanalysis.json")["summaries"] if va(k)["n_fit_ok"] == 0), va_src,
-        "their clips", kind="int", note="Arithmetic slip in the report: 630 - 285 (the 8 listed pairs) = 345.")
+        "their clips", kind="int")
     tot = lambda: J("v2", "validity_reanalysis.json")["totals"]
     for p, fn in [("630", lambda: tot()["n"]), ("95", lambda: tot()["n_fit_ok"]), ("38", lambda: tot()["n_valid"]),
                   ("50", lambda: tot()["n_invalid_shape"]), ("7", lambda: tot()["n_invalid_static"]),
@@ -1306,11 +1305,10 @@ def build_steps():
     add(D5, "errors, no resubmits. Measured compute: **192.5 GPU-h**", "192.5",
         lambda: gpu_hours_v2("main_text") + gpu_hours_v2("api_text"), "runs/*/clips_shard*.jsonl gen_seconds + run_meta load_seconds",
         "sum / 3600")
-    add(D5, "changed only 1–11 labels per model", "1",
+    add(D5, "changed only 0–11 labels per model", "0",
         lambda: min(list(label_changes("main_text").values()) + list(label_changes("api_text").values())),
-        "clips_rescored.jsonl original_label vs label", "min over models and runs", kind="int",
-        note="CogVideoX1.5 (main_text) had 0 label changes, so the range is 0-11.")
-    add(D5, "changed only 1–11 labels per model", "11",
+        "clips_rescored.jsonl original_label vs label", "min over models and runs", kind="int")
+    add(D5, "changed only 0–11 labels per model", "11",
         lambda: max(list(label_changes("main_text").values()) + list(label_changes("api_text").values())), "same", "max",
         kind="int")
     nv = lambda: sum(len(valid(recs("main_text", m))) for m in run_models("main_text"))
@@ -1355,12 +1353,11 @@ def build_steps():
         lambda: ", ".join(f"g={t}: {hm()[t]:.2f}" for t in (5, 7, 9.8)), "same", "medians", kind="qual")
     add(D5, "\"Moon\" request (1.6), rising from ~6–7 at g = 5–9.8 to ~9.4 at 12–15, then", "9.4",
         lambda: ", ".join(f"g={t}: {hm()[t]:.2f}" for t in (12, 15)), "same", "medians", kind="qual")
-    add(D5, "   3.7 at g = 25; Spearman ρ 0.47;", "3.7", lambda: hm()[25], "same", "median at g = 25",
-        note="Eight valid clips; np.median = (3.56 + 3.73) / 2 = 3.65. 3.7 matches the upper middle value only.")
+    add(D5, "   3.65 at g = 25; Spearman ρ 0.47;", "3.65", lambda: hm()[25], "same", "median at g = 25")
     hp = lambda: analysis()["results"]["hunyuan15_i2v/projectile"]
-    add(D5, "   3.7 at g = 25; Spearman ρ 0.47;", "0.47", lambda: hp()["spearman_rho"], "main_text_analysis.json", "stored")
+    add(D5, "   3.65 at g = 25; Spearman ρ 0.47;", "0.47", lambda: hp()["spearman_rho"], "main_text_analysis.json", "stored")
     for i, p in [(None, "0.08"), (0, "-0.30"), (1, "0.37")]:
-        add(D5, "   3.7 at g = 25; Spearman ρ 0.47;", p,
+        add(D5, "   3.65 at g = 25; Spearman ρ 0.47;", p,
             (lambda i=i: hp()["beta_in"] if i is None else hp()["beta_in_ci"][i]), "main_text_analysis.json", "stored")
     wm = lambda: median_by_theta("main_text", "wan22_i2v_a14b", "bouncing_ball")
     add(D5, "   (ê 0.82 vs 0.96–0.99 elsewhere).", "0.82", lambda: wm()[0.2], "runs/main_text/wan22_i2v_a14b, valid ball",
@@ -2802,11 +2799,11 @@ def build_ivc_main():
     add(D, "fits use the renderer's coordinates. The tracker takes the centroid of pixels within 30 grey levels of the",
         "30", lambda: V.MASK_TOL, "physweep/validity.py", "MASK_TOL (object mask: |grey - DISK_VALUE| <= MASK_TOL)",
         kind="int")
-    add(D, "from 8 to 24 frames per second across generators (Appendix~\\ref{app:settings}). For the projectile and the",
+    add(D, "from 8 to 24 frames per second across generators (\\ref{app:settings}). For the projectile and the",
         "8 to 24", lambda: (min(s["fps"] for m, s in specs().items() if m in run_models("main_text")),
                             max(s["fps"] for m, s in specs().items() if m in run_models("main_text"))) == (8, 24),
         "physweep/generators.py MODEL_SPECS", "fps range, nine generators", kind="claim")
-    add(D, "bend the fit. A fit with $R^2<0.8$ yields no measurement. Appendix~\\ref{app:recovery} gives the estimators,",
+    add(D, "bend the fit. A fit with $R^2<0.8$ yields no measurement. \\ref{app:recovery} gives the estimators,",
         "0.8", lambda: V.FIT_R2_GATE, "physweep/validity.py", "FIT_R2_GATE")
     add(D, "\\item \\emph{invalid\\_fit}: no fit, a fit with $R^2<0.8$, or the object lost in some frame;", "0.8",
         lambda: V.FIT_R2_GATE, "physweep/validity.py", "FIT_R2_GATE")
