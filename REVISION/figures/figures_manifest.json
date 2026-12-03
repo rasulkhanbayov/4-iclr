@@ -9,6 +9,7 @@
   "fit": "invalid_fit with a clean single object of stable size, tracked in >= 95% of frames: lowest R^2",
   "trackers": "all valid clips whose second tracker disagrees, ordered by relative difference of the two estimates",
   "photo_clips": "photo_text, Wan2.2-I2V-A14B: the first (scene seed, noise seed), in seed order, at which g = 1.6, 9.8 and 25 are all valid",
+  "pipeline": "the teaser's g = 1.6 clip (Wan2.2-I2V-A14B, main_text, scene seed 0, noise seed 1000)",
   "frame_model": "frame channel: the model with the largest in-range slope on valid projectile clips",
   "frame_seeds": "as for the teaser: first (scene seed, noise seed) at which g = 1.6, 9.8 and 25 are all valid",
   "frame_pair": "pair mode: every valid projectile clip at g = 15 (highest in-range g), scene seed 0"
@@ -25,14 +26,17 @@
     "r2": 0.9986813878883136,
     "frames_shown": [
      0,
-     4,
+     2,
+     3,
+     5,
+     7,
      8,
-     12,
-     16,
-     20,
-     24,
-     28
-    ]
+     10,
+     11
+    ],
+    "floor_time_physics_s": 1.7678,
+    "floor_time_generated_s": 1.8125,
+    "physics_end_y_px": 140.33
    },
    {
     "clip_id": "f9d09202297a",
@@ -41,14 +45,17 @@
     "r2": 0.999200547335578,
     "frames_shown": [
      0,
+     2,
      3,
      5,
+     7,
      8,
-     11,
-     14,
-     16,
-     19
-    ]
+     10,
+     11
+    ],
+    "floor_time_physics_s": 0.7143,
+    "floor_time_generated_s": 1.25,
+    "physics_end_y_px": 224.0
    },
    {
     "clip_id": "765150c12cf2",
@@ -57,15 +64,29 @@
     "r2": 0.9989309748718614,
     "frames_shown": [
      0,
+     2,
      3,
-     6,
-     9,
-     11,
-     14,
-     17,
-     20
-    ]
+     5,
+     7,
+     8,
+     10,
+     11
+    ],
+    "floor_time_physics_s": 0.4472,
+    "floor_time_generated_s": 1.3125,
+    "physics_end_y_px": 224.0
    }
+  ],
+  "window_s": 0.7142857142857143,
+  "snapshot_times_s": [
+   0.0,
+   0.102,
+   0.2041,
+   0.3061,
+   0.4082,
+   0.5102,
+   0.6122,
+   0.7143
   ],
   "medians": {
    "cogvideox": {
@@ -149,7 +170,11 @@
     "15": -0.0018430943400897567,
     "25": 0.0004865561125123735
    }
-  }
+  },
+  "others_range": [
+   -1.056399399052745,
+   0.8840373522448096
+  ]
  },
  "scenes": {
   "scene_seed": 0,
@@ -171,7 +196,7 @@
    ]
   },
   "frame_rate": 24,
-  "note": "right column: blob track of the simulator's own clip, 24 frames, 1 s"
+  "note": "right: nine frames of the simulator's own 24-frame, 1 s clip, earlier frames fainter, centroid path dashed; bouncing ball also height above the floor over the clip (inset), since its drop is 15 px"
  },
  "failures": {
   "multiple_objects": {
@@ -659,6 +684,26 @@
     19.65065450353739,
     null
    ]
+  }
+ },
+ "pipeline": {
+  "model": "wan22_i2v_a14b",
+  "run": "main_text",
+  "clip_id": "fdc0d36c4ab4",
+  "theta": 1.6,
+  "theta_hat": -0.053225167935217435,
+  "scene_seed": 0,
+  "noise_seed": 1000,
+  "frames_shown": [
+   0,
+   29
+  ],
+  "n_clips_text": 2736,
+  "n_valid_text": 1007,
+  "shares_corrected_wan_projectile": {
+   "request": 0.0,
+   "scene": 0.12402308939456909,
+   "noise": 0.14584993856527906
   }
  }
 }

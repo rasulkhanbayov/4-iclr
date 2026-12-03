@@ -15,14 +15,20 @@ The WACV paper in `paper/` is unchanged.
 ## Open items
 
 Authors only:
-- Affiliations, corresponding author, CRediT roles (authors: Rasul Khanbayov, Hasan Kurban, entered 2026-12-01); competing interests; funding; acknowledgements.
+- Done 2026-12-03: authors, shared affiliation (HBKU, Doha), corresponding author (Rasul Khanbayov), CRediT
+  roles, no competing interests, no funding, no acknowledgements section.
 - Data availability: release URL (plan step 9 not done; HunyuanVideo-1.5 and LTX-2 license questions first).
-- Generative-AI declaration: confirm the drafted wording (Elsevier's general policy: before the references).
-- Figure 2 (pipeline, PaperBanana prompt in `figure2_paperbanana_prompt.md`); placeholder box in the draft.
+- Generative-AI declaration: wording confirmed by the authors 2026-12-03.
+- Figure 2 (pipeline): done 2026-12-03 (`fig_pipeline` in `v2_figures.py`), redrawn the same day as four
+  numbered panels with both channels, both seeds, the validity checks in order and the reported metrics; real
+  Wan2.2-I2V-A14B clip.
+- All seven figures restyled 2026-12-03 after PhysResponse, Motion Without State and "Objects in Generated Videos
+  Are Slower Than They Appear" (see `LOG.md`); captions rewritten, new caption numbers registered. Figures are
+  drawn at 7.0 in and print at 80% in the 12pt preprint layout.
 - The IVC Guide for Authors could not be fetched (403 to automated access). Check in a browser: review model
   (single- or double-anonymized), length limits, abstract length, keywords, graphical abstract.
-- Proposition in Appendix C: full statement and proof written 2026-12-01. Parts (i)-(iii) are adapted from the
-  WACV appendix (Sec. S3); part (iv), the population shares under the model, is new. All four need your sign-off.
+- Proposition in Appendix C: done. Parts (i)-(iii) adapted from the WACV appendix (Sec. S3), part (iv) new;
+  checked 2026-12-03 at the authors' request (analytic re-derivation + `experiments/v2_prop_check.py`).
 
 Writing done 2026-12-01: Appendix B (decomposition: shares, chance correction, tests, confounding, self-test
 with Table B.9 `tables/selftest.tex`) and Appendix D (inputs, sampling settings Table D.10 `tables/settings.tex`,

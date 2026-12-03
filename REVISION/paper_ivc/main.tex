@@ -28,11 +28,13 @@
 
 \title{PhysWeep: measuring whether image-to-video generators realize a requested physical parameter}
 
-% TODO (authors): affiliations (merge into one \affiliation if shared) and corresponding author (\cortext / \ead)
-\author[1]{Rasul Khanbayov}
-\author[2]{Hasan Kurban}
-\affiliation[1]{organization={AFFILIATION TO BE ADDED}}
-\affiliation[2]{organization={AFFILIATION TO BE ADDED}}
+\author[1]{Rasul Khanbayov\corref{cor1}}
+\ead{rakh90100@hbku.edu.qa}
+\author[1]{Hasan Kurban}
+\cortext[cor1]{Corresponding author.}
+\affiliation[1]{organization={College of Science and Engineering, Hamad Bin Khalifa University},
+                city={Doha},
+                country={Qatar}}
 
 \begin{abstract}
 Image-to-video generators are increasingly used as controllable simulators, yet benchmarks of their physics
@@ -89,9 +91,12 @@ to a requested value.
 \centering
 \includegraphics[width=\textwidth]{fig_teaser.pdf}
 \caption{(a) Three clips from Wan2.2-I2V-A14B that differ only in the requested gravity (scene seed 0, noise
-seed 1000); eight frames of each clip are overlaid and the blob track is drawn in red. The ball falls along
-nearly the same path whether 1.6, 9.8 or 25\,m\,s$^{-2}$ is requested; recovered $\hat g$ = $-0.05$, 0.34 and
-0.17. (b) Median recovered $\hat g$ against requested $g$, valid projectile clips, all nine generators. Shaded:
+seed 1000). Top: the request read literally, the first frame's ball dropped from rest under $g$. Bottom: the
+generated clip. Both at eight equal times over the 0.71\,s the ball needs to reach the floor under
+9.8\,m\,s$^{-2}$, earlier frames fainter; dashed: the physical path; red mark: where physics puts the ball at
+the last time. Under the request the ball would reach the floor at 1.77, 0.71 and 0.45\,s; in the generated
+clips it does so at 1.81, 1.25 and 1.31\,s. Recovered $\hat g$ = $-0.05$, 0.34 and 0.17. (b) Median recovered
+$\hat g$ against requested $g$, valid projectile clips, all nine generators. Dashed: $\hat g = g$; shaded:
 in-range grid.}
 \label{fig:teaser}
 \end{figure}
@@ -253,11 +258,17 @@ intervals exclude zero.
 
 \begin{figure}[!htbp]
 \centering
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{2.5cm}\todo{Figure 2: pipeline diagram (PaperBanana prompt in
-\texttt{REVISION/figure2\_paperbanana\_prompt.md})}\vspace{2.5cm}}}
-\caption{The PhysWeep pipeline. A known $\theta$ drives a deterministic renderer; the generator receives the
-first frame with a prompt (text channel) or frames whose motion implies $\theta$ (frame channel); the
-generated clip is tracked, checked for validity, and fitted in closed form to give $\thetah$.}
+\includegraphics[width=\textwidth]{fig_pipeline.pdf}
+\caption{The PhysWeep pipeline. (1) A known $\theta$ (here $g=1.6$, one of seven values) sets the request; the
+renderer draws the first frame from the scene seed, and the generator receives it with a prompt that names the
+value (text channel) or with further frames whose motion implies it (frame channel). (2) Each of the nine
+frozen generators makes a clip; the noise seed sets its sampling noise. (3) The ball is tracked and the clip
+passes the validity checks of Section~\ref{sec:validity} in order; 1,007 of the 2,736 text-channel clips are
+valid. (4) A closed-form fit gives $\thetah$; over a sweep we report slope, rank correlation and error, and
+split the variance of $\thetah$ into request, scene-seed and noise-seed shares (chance-corrected; shown for
+this generator on the projectile). Shown: the clip of
+Fig.~\ref{fig:teaser}a for $g=1.6$ (Wan2.2-I2V-A14B, scene seed 0, noise seed 1000), eight frames of the fitted
+window with earlier frames fainter.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -298,9 +309,10 @@ Inclined slide & friction $\mu$ & 0.1, 0.2, 0.3, 0.4 & 0.01, 1.0 \\
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_scenes.pdf}
-\caption{The three systems. Left: the conditioning frame in the structured style used in all main runs and
-in the shaded style of the ablation. Right: the simulator's motion for three parameter values (height above
-the floor, or distance along the slope, from the tracked rendered clip).}
+\caption{The three systems. (a) The conditioning frame in the structured style used in all main runs and in
+the shaded style of the ablation. (b) The simulator's own 1\,s clip for three parameter values: nine of its 24
+frames, earlier frames fainter, with the path dashed. The bouncing ball drops only 15\,px, so its panels also
+plot the height above the floor over the clip.}
 \label{fig:scenes}
 \end{figure}
 
@@ -404,9 +416,9 @@ which restitution is read from bounce peaks a few pixels apart.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_trackers.pdf}
-\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. Top: both tracks
-over the fitted frames. Bottom: the fitted coordinate over time; dashed lines mark where each tracker detects
-floor contact.}
+\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks
+over the fitted frames (blob centroid red, CoTracker3 blue dashed) and the estimate of each. (b) The fitted
+coordinate over time; dotted lines mark where each tracker detects floor contact.}
 \label{fig:trackers}
 \end{figure}
 
@@ -463,11 +475,12 @@ system; its estimator needs at least two clean bounces.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.78\textwidth]{fig_failures.pdf}
+\includegraphics[width=\textwidth]{fig_failures.pdf}
 \caption{One example per validity failure, with the blob track: extra objects (HunyuanVideo-1.5, up to seven
 in a frame), the ball growing (DynamiCrafter, area up to 78.9 times its first-frame area), a moving floor line
 (CogVideoX-5B, 8\,px), no motion (DynamiCrafter, at most 0.1\,px), and a clean single ball whose motion does
-not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$).}
+not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$). Left: the clip and the label it receives; middle: four
+frames; right: what fails.}
 \label{fig:failures}
 \end{figure}
 
@@ -565,8 +578,9 @@ interval. \dag: fewer than 25\% of clips valid, the floor set before the run; th
 \includegraphics[width=\textwidth]{fig_photo.pdf}
 \caption{Photographed rooms. (a) The conditioning frame of each room, as the analysis sees it. (b)
 Wan2.2-I2V-A14B, text channel, room 0, noise seed 1000, requested $g$ = 1.6, 9.8 and 25: eight frames of the
-fitted window (earlier frames fainter) and the blob track (red). (c) Median recovered $\hat g$ against requested
-$g$ on valid clips, where at least two are valid; shaded: in-range grid. *Fewer than 25\% of clips valid.}
+fitted window (earlier frames fainter), the blob track (red) and the recovered $\hat g$. (c) Median recovered
+$\hat g$ against requested $g$ on valid clips, where at least two are valid; text channel unless marked;
+dashed: $\hat g = g$; shaded: in-range grid. *Fewer than 25\% of clips valid.}
 \label{fig:photo}
 \end{figure}
 
@@ -613,11 +627,12 @@ inserting a bounce in 33 of 112 projectile clips.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_frame.pdf}
-\caption{Frame channel. (a) LTX-2 clips with nine given frames (blue track) and the generated continuation
-(red); recovered $\hat g$ = 1.47, 9.58 and 23.77. (b) Median recovered $\hat g$ against requested $g$, valid
-clips, frame channel (solid) and the same generator in the text channel (dotted). (c, d) Pair mode, $g=15$:
-tracked height between the two key frames against the true motion (solid) and constant-speed motion (dashed).
-(e) The same medians over the scene's first second only, same rules (exploratory).}
+\caption{Frame channel. (a) LTX-2 clips with nine given frames (blue track), the generated continuation
+(red track) and the simulator's own 1\,s path (dashed); recovered $\hat g$ = 1.47, 9.58 and 23.77. (b) Median
+recovered $\hat g$ against requested $g$, valid clips, frame channel (solid, filled markers) and the same
+generator in the text channel (dotted, open markers); dashed: $\hat g = g$. (c, d) Pair mode, $g=15$: tracked
+height between the two key frames (circles) against the true motion and constant-speed motion. (e) The
+frame-channel medians over the scene's first second only, same rules (exploratory).}
 \label{fig:frame}
 \end{figure}
 
@@ -683,24 +698,26 @@ accepts an image with a prompt or conditioning frames, including those that clai
 
 %% ============================================================================================================
 \section*{CRediT authorship contribution statement}
-\textbf{Rasul Khanbayov}: \todo{CRediT roles}. \textbf{Hasan Kurban}: \todo{CRediT roles}.
+\textbf{Rasul Khanbayov}: Conceptualization, Methodology, Software, Formal analysis, Data curation,
+Visualization, Writing -- original draft. \textbf{Hasan Kurban}: Conceptualization, Supervision, Writing --
+review \& editing.
 
 \section*{Declaration of competing interest}
-\todo{e.g. ``The authors declare that they have no known competing financial interests or personal
-relationships that could have appeared to influence the work reported in this paper.''}
+The authors declare that they have no known competing financial interests or personal relationships that
+could have appeared to influence the work reported in this paper.
 
 \section*{Data availability}
 \todo{Scenes, generated clips, tracks, validity labels, per-clip results and code at [URL]. Model weights are
 the public revisions listed in Table~\ref{tab:models}.}
 
 \section*{Funding}
-\todo{funding sources, or ``This research did not receive any specific grant from funding agencies in the
-public, commercial, or not-for-profit sectors.''}
+This research did not receive any specific grant from funding agencies in the public, commercial, or
+not-for-profit sectors.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
-\todo{Confirm wording. Draft: During the preparation of this work the authors used Claude (Anthropic) to
-write and check analysis code, run analyses and draft text. After using this tool, the authors reviewed and
-edited the content as needed and take full responsibility for the content of the publication.}
+During the preparation of this work the authors used Claude (Anthropic) to write and check analysis code, run
+analyses and draft text. After using this tool, the authors reviewed and edited the content as needed and take
+full responsibility for the content of the publication.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
@@ -849,8 +866,9 @@ every order in the same way.
 A fit of $\thetah$ on $\theta$ alone therefore cannot tell a generator whose output is fixed by its noise seed
 from one that is merely noisy, while the decomposition of Section~\ref{sec:decomp} can, because it conditions on
 the seed; its finite-sample estimates carry the chance correction of \ref{app:decomp}.
-\todo{Parts (i) to (iii) and their proofs are adapted from the WACV appendix (Sec.~S3); part (iv) is new.
-Human sign-off still open for all four.}
+% Parts (i)-(iii) adapted from the WACV appendix (Sec. S3); part (iv) new (2026-12-01). Checked 2026-12-03 at the
+% authors' request: analytic re-derivation of every step and simulation with physweep/decomposition.lmg_shares
+% (experiments/v2_prop_check.py -> results_v2/prop_check.json, all limits reached).
 
 \section{Generator settings}
 \label{app:settings}

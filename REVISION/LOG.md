@@ -697,3 +697,60 @@ p = 0.008). Registry: `build_ivc_photo()` (first registered lines of paper_ivc/m
 - STEP1/STEP5 reports: the four registered slips corrected (45/65, 345, 0–11, 3.65), with correction notes at the
   end of each report; registry entries updated, so the known mismatches drop from 12 to 8 (all in `paper/`).
 - Highlights: bullet 3 now mentions the photographed-room check (84 characters).
+
+## 2026-12-03 — paper_ivc: shared affiliation
+
+Both authors: College of Science and Engineering, Hamad Bin Khalifa University, Doha, Qatar (one shared
+\affiliation). Corresponding author and CRediT roles still open.
+
+Same day: corresponding author Rasul Khanbayov (\corref/\ead); CRediT roles as given by the authors (written with
+CRediT's official role names); competing interests: none (Elsevier standard wording); funding: no specific grant
+(Elsevier standard wording); no acknowledgements section.
+
+## 2026-12-03 — AI declaration confirmed; Appendix C proposition checked
+
+- AI-use declaration: wording confirmed by the authors; TODO marker removed, text unchanged.
+- Appendix C, at the authors' request ("do 2"): every step of (i)-(iv) re-derived; one condition made explicit
+  in the check: (iv) needs the conditional mean given each factor set to be additive in those factors, which holds
+  because it is c(z) or a constant. Numerical check `experiments/v2_prop_check.py` -> `results_v2/prop_check.json`:
+  crossed 7 x 4 x 4 design, r = 1, 10, 100 clips per cell, 20 repetitions, seed-locked and pure-noise cases;
+  slope, intercept and implied default (minus mean c), leave-one-value-out R^2 and the uncorrected LMG shares all
+  reach their limits (within 0.02 at r = 100, closer than at r = 1). At r = 1 the uncorrected shares sit
+  0.01-0.05 above their limits by chance, the bias Appendix B's correction addresses. TODO removed.
+
+## 2026-12-03 — Figure 2 (pipeline) from option P1
+
+The placeholder box is replaced by `figures/fig_pipeline.pdf` (`fig_pipeline` in `v2_figures.py`), built on option
+P1 of `v2_figure_options.py`: seven stage bands (request, renderer, generator, tracker, validity, fit, metrics),
+each with a real image or plot of the teaser's g = 1.6 clip (Wan2.2-I2V-A14B, scene seed 0, noise seed 1000).
+Changed from P1: both conditioning channels named, scene seed and noise seed shown at the renderer and generator,
+the validity list follows the paper's checks (P1 listed "moving", which applies to the bouncing ball only), and the
+metrics band names the variance shares. Caption extended; its clip claim registered (`build_ivc_main`).
+The PaperBanana prompt (`figure2_paperbanana_prompt.md`) is kept in case a drawn diagram is preferred.
+
+## 2026-12-03 — all seven figures restyled after three reference papers
+
+At the authors' request ("do exactly like them"), the seven figures of `paper_ivc/` were redrawn in the style of
+PhysResponse, Motion Without State and "Objects in Generated Videos Are Slower Than They Appear" (local copies in
+`figure_refs/pdfs/` and the scratchpad). Code: `code/experiments/v2_figures.py` only; data and selection rules
+unchanged. House style: STIX serif, bold-italic panel letters with a title, one colour and marker per generator
+(`MSTYLE`, the same in every figure), light-to-dark faded strobes, badges inside images (request dark, recovered
+value gold), pill tags for rows, italic labels written on reference lines, grey in-range band.
+
+- Figure 1 (teaser): new top row = the request read literally (the first frame's ball dropped from rest under g,
+  40 px per m), bottom row = the generated clip, both at eight equal times over 0.71 s (time to the floor under
+  9.8). Physics reaches the floor at 1.77 / 0.71 / 0.45 s, the generated ball at 1.81 / 1.25 / 1.31 s.
+- Figure 2 (pipeline): four numbered panels (PhysResponse Fig. 3 layout) replacing the seven bands; shows
+  1,007 of 2,736 valid and the chance-corrected shares for Wan2.2-I2V-A14B / projectile.
+- Figure 3 (scenes): simulator clips as strobes with dashed paths; bouncing-ball panels get a height-vs-time inset
+  (its drop is 15 px, so the strobe alone is unreadable).
+- Figures 4-7 (trackers, failures, photo, frame): same content, new style; failures now full width; frame (c, d)
+  label the physics and constant-speed lines on the lines; frame (a) adds the simulator's own 1 s path.
+- Manifest (`figures/figures_manifest.json`): every existing value unchanged (checked by diff); new keys
+  teaser.{window_s, snapshot_times_s, others_range, clips[].floor_time_*}, pipeline.{n_clips_text, n_valid_text,
+  shares_corrected_wan_projectile}.
+- Captions of all seven figures rewritten to describe the new panels; registry anchors updated and the new
+  caption numbers registered (physics floor times recomputed from the renderer constants, not read from the
+  manifest). `PROVENANCE.md` regenerated.
+- Note: figures are drawn at 7.0 in (the two-column journal width); in the 12pt preprint layout (text width
+  5.6 in) they print at 80%, so the smallest labels are about 5 pt.

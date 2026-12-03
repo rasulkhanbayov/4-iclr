@@ -2725,13 +2725,27 @@ def build_ivc_main():
     add(D, "\\caption{(a) Three clips from Wan2.2-I2V-A14B that differ only in the requested gravity (scene seed 0, noise",
         "Wan2.2-I2V-A14B, scene seed 0", lambda: (man("teaser")["model"], man("teaser")["scene_seed"]) ==
         ("wan22_i2v_a14b", 0), MAN, "teaser selection", kind="claim")
-    add(D, "seed 1000); eight frames of each clip are overlaid and the blob track is drawn in red. The ball falls along",
+    add(D, "seed 1000). Top: the request read literally, the first frame's ball dropped from rest under $g$. Bottom: the",
         "1000", lambda: man("teaser")["noise_seed"], MAN, "teaser noise seed", kind="int")
-    a = "nearly the same path whether 1.6, 9.8 or 25\\,m\\,s$^{-2}$ is requested; recovered $\\hat g$ = $-0.05$, 0.34 and"
+    from physweep import render as _R
+    from physweep.conditioning import PROJECTILE_CLEARANCE_PX as _CLR, render_ground_truth
+    t_floor = lambda g: math.sqrt(2 * _CLR / _R.PX_PER_M / g)      # drop from rest, clearance px at 40 px per m
+    a = "generated clip. Both at eight equal times over the 0.71\\,s the ball needs to reach the floor under"
+    add(D, a, "eight", lambda: len(man("teaser")["snapshot_times_s"]), MAN, "snapshot times", kind="int")
+    add(D, a, "0.71", lambda: t_floor(9.8) if abs(man("teaser")["window_s"] - t_floor(9.8)) < 1e-6 else -1,
+        "physweep/render.py PX_PER_M, conditioning.PROJECTILE_CLEARANCE_PX; = manifest teaser.window_s",
+        "sqrt(2 x clearance / 40 px per m / 9.8)")
+    a = "the last time. Under the request the ball would reach the floor at 1.77, 0.71 and 0.45\\,s; in the generated"
+    add(D, a, "1.77, 0.71, 0.45", lambda: lst([t_floor(c["theta"]) for c in man("teaser")["clips"]], 2)
+        if all(abs(c["floor_time_physics_s"] - t_floor(c["theta"])) < 1e-3 for c in man("teaser")["clips"]) else "differs",
+        "physweep/render.py + conditioning.py; = manifest teaser.clips[].floor_time_physics_s",
+        "sqrt(2 x clearance / 40 px per m / g), g = 1.6, 9.8, 25", kind="str")
+    a = "clips it does so at 1.81, 1.25 and 1.31\\,s. Recovered $\\hat g$ = $-0.05$, 0.34 and 0.17. (b) Median recovered"
+    add(D, a, "1.81, 1.25, 1.31", lambda: lst([c["floor_time_generated_s"] for c in man("teaser")["clips"]], 2), MAN,
+        "floor contact frame (end of the fit window, contact_index) x dt of each shown clip", kind="str")
     add(D, a, "-0.05", lambda: tz()[0]["theta_hat"], MAN, "theta_hat, g = 1.6 clip (rescored record)")
     add(D, a, "0.34", lambda: tz()[1]["theta_hat"], MAN, "theta_hat, g = 9.8 clip")
-    add(D, "0.17. (b) Median recovered $\\hat g$ against requested $g$, valid projectile clips, all nine generators. Shaded:",
-        "0.17", lambda: tz()[2]["theta_hat"], MAN, "theta_hat, g = 25 clip")
+    add(D, a, "0.17", lambda: tz()[2]["theta_hat"], MAN, "theta_hat, g = 25 clip")
     a = "almost perfectly while their estimates are off by 50 to 538 percent (Section~\\ref{sec:validation}). Third,"
     add(D, a, "50", lambda: min(inj_meds()), INJ, "min", kind="approx", tol=0.5)
     add(D, a, "538", lambda: max(inj_meds()), INJ, "max", kind="approx", tol=0.5)
@@ -2865,7 +2879,7 @@ def build_ivc_main():
     add(D, a, "0.84", lambda: sld()["same_window_blob"], MAN, "LTX-2 slide clip, same frames, blob")
     add(D, a, "0.84 (CoTracker3)", lambda: round(sld()["same_window_cotracker"], 2) == 0.84, MAN,
         "LTX-2 slide clip, same frames, CoTracker3", kind="claim")
-    add(D, "over the fitted frames. Bottom: the fitted coordinate over time; dashed lines mark where each tracker detects",
+    add(D, "\\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks",
         "five of 1,007", lambda: (man("trackers")["n_disagree"], man("trackers")["n_valid"]) == (5, 1007), MAN,
         "figure counts", kind="claim")
     a = "to the fitted frames adds four valid clips to the 1,007 of the main sweep and removes none; 212 clips change"
@@ -2922,7 +2936,8 @@ def build_ivc_main():
     a = "(CogVideoX-5B, 8\\,px), no motion (DynamiCrafter, at most 0.1\\,px), and a clean single ball whose motion does"
     add(D, a, "8", lambda: fl("camera")["ground_row_shift"], MAN, "ground_row_shift of the shown CogVideoX-5B clip", kind="int")
     add(D, a, "0.1", lambda: fl("static")["max_displacement_px"], MAN, "max_displacement_px of the shown clip", kind="le")
-    add(D, "not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$).}", "-1.46", lambda: fl("fit")["r2"], MAN,
+    add(D, "not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$). Left: the clip and the label it receives; middle: four",
+        "-1.46", lambda: fl("fit")["r2"], MAN,
         "r2 of the shown Cosmos clip")
 
     # ---- results: text channel -------------------------------------------------------------------------------
@@ -3090,9 +3105,14 @@ def build_ivc_main():
     add(D, "inserting a bounce in 33 of 112 projectile clips.", "33", lambda: ibm()["n"], FJ, "inserted_bounce n", kind="int")
     add(D, "inserting a bounce in 33 of 112 projectile clips.", "112", lambda: ibm()["n_tracked"], FJ, "tracked", kind="int")
     fc = lambda: [byid("main_frame", "ltx2", c["clip_id"]) for c in man("frame")["clips"]]
-    add(D, "(red); recovered $\\hat g$ = 1.47, 9.58 and 23.77. (b) Median recovered $\\hat g$ against requested $g$, valid",
-        "1.47, 9.58, 23.77", lambda: lst([x["theta_hat"] for x in fc()], 2), MAN,
+    a = "(red track) and the simulator's own 1\\,s path (dashed); recovered $\\hat g$ = 1.47, 9.58 and 23.77. (b) Median"
+    add(D, a, "1.47, 9.58, 23.77", lambda: lst([x["theta_hat"] for x in fc()], 2), MAN,
         "theta_hat of the three clips the frame figure shows (rescored records)", kind="str")
+    add(D, a, "1", lambda: len(render_ground_truth("projectile", 9.8, 0, "structured")) * _R.DT,
+        "physweep/conditioning.render_ground_truth + render.DT", "simulator clip length (s)", kind="int")
+    add(D, "\\caption{Frame channel. (a) LTX-2 clips with nine given frames (blue track), the generated continuation",
+        "nine", lambda: {c["n_given"] for c in man("frame")["clips"]} == {9} and 9, MAN, "n_given of the shown clips",
+        kind="int")
 
     # ---- results: raters --------------------------------------------------------------------------------------
     PLS = "runs/main_text plausibility files (experiments/v2_plausibility_analysis.analyze)"
@@ -3197,6 +3217,34 @@ def build_ivc_main():
         "one qualifier changed", lambda: "very rapid acceleration" in __import__("physweep.prompts", fromlist=["x"]).gravity_prompt(25)
         and src_has("physweep/prompts.py", 'v1 said "violent rapid acceleration downward"'), "physweep/prompts.py",
         "g > 16 qualifier and its comment", kind="claim")
+    pl = lambda: man("pipeline")
+    add(D, "Fig.~\\ref{fig:teaser}a for $g=1.6$ (Wan2.2-I2V-A14B, scene seed 0, noise seed 1000), eight frames of the fitted",
+        "same clip as the teaser, g = 1.6, seeds 0 / 1000", lambda: pl()["clip_id"] == next(
+            c["clip_id"] for c in man("teaser")["clips"] if c["theta"] == 1.6) and (pl()["theta"], pl()["scene_seed"],
+                                                                                    pl()["noise_seed"]) == (1.6, 0, 1000),
+        MAN, "pipeline figure clip vs teaser clip", kind="claim")
+    a = "\\caption{The PhysWeep pipeline. (1) A known $\\theta$ (here $g=1.6$, one of seven values) sets the request; the"
+    add(D, a, "seven", lambda: len(__import__("physweep.design", fromlist=["x"]).theta_grid("projectile")),
+        "physweep/design.theta_grid", "projectile requests", kind="int")
+    add(D, "value (text channel) or with further frames whose motion implies it (frame channel). (2) Each of the nine",
+        "nine", lambda: len(run_models("main_text")), "runs/main_text", "models", kind="int")
+    a = "passes the validity checks of Section~\\ref{sec:validity} in order; 1,007 of the 2,736 text-channel clips are"
+    add(D, a, "1,007", lambda: nvalid() if man("pipeline")["n_valid_text"] == nvalid() else -1, MTJ,
+        "valid clips (= manifest pipeline.n_valid_text)", kind="int")
+    add(D, a, "2,736", lambda: nclips() if man("pipeline")["n_clips_text"] == nclips() else -1, MTJ,
+        "clips (= manifest pipeline.n_clips_text)", kind="int")
+    a = "the shaded style of the ablation. (b) The simulator's own 1\\,s clip for three parameter values: nine of its 24"
+    add(D, a, "1", lambda: len(render_ground_truth("projectile", 9.8, 0, "structured")) * _R.DT,
+        "physweep/conditioning.render_ground_truth + render.DT", "simulator clip length (s)", kind="int")
+    add(D, a, "nine", lambda: src_has("experiments/v2_figures.py", "np.linspace(0, len(fr) - 1, 9)") and 9,
+        "experiments/v2_figures.py fig_scenes", "frames shown", kind="int")
+    add(D, a, "24", lambda: {len(render_ground_truth(s_, t_, 0, "structured")) for s_, t_ in
+                             (("projectile", 9.8), ("bouncing_ball", 0.6), ("inclined_slide", 0.4))} == {24} and 24,
+        "physweep/conditioning.render_ground_truth", "frames per simulator clip, three systems", kind="int")
+    add(D, "frames, earlier frames fainter, with the path dashed. The bouncing ball drops only 15\\,px, so its panels also",
+        "15", lambda: __import__("inspect").signature(_R.simulate_bouncing_ball).parameters["drop_height_px"].default
+        if not src_has("physweep/conditioning.py", "drop_height_px") else -1, "physweep/render.py",
+        "simulate_bouncing_ball drop_height_px default (render_ground_truth does not override it)", kind="int")
     # ---- remaining lines (captions, design rationale) ---------------------------------------------------------
     dur = lambda: {m: specs()[m]["num_frames"] / specs()[m]["fps"] for m in run_models("main_text")}
     add(D, "generators' clips, so the sweeps here use the three systems that a 1--2\\,s clip can identify",
@@ -3206,7 +3254,7 @@ def build_ivc_main():
     add(D, "Generated frames are center-cropped and resized to the 256\\,px analysis frame of the renderer, so tracks and",
         "256", lambda: __import__("physweep.generators", fromlist=["x"]).ANALYSIS_SIZE, "physweep/generators.py",
         "ANALYSIS_SIZE", kind="int")
-    add(D, "\\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. Top: both tracks",
+    add(D, "\\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks",
         "1,007", nvalid, MTJ, "valid clips", kind="int")
     add(D, "25\\,m\\,s$^{-2}$. The ball falls, or drifts, at a rate unrelated to the request.", "25",
         lambda: max(t for t, _ in __import__("physweep.design", fromlist=["x"]).theta_grid("projectile")),
@@ -3227,7 +3275,7 @@ def build_ivc_main():
     add(D, "interval. \\dag: fewer than 25\\% of clips valid, the floor set before the run; the slope is not interpreted.}",
         "25", lambda: src_has("experiments/v2_paper_tables.py", 'e["n_valid"] < 0.25 * e["n_clips"]') and 25,
         "experiments/v2_paper_tables.py tab_photo", "dagger rule", kind="int")
-    add(D, "$g$ on valid clips, where at least two are valid; shaded: in-range grid. *Fewer than 25\\% of clips valid.}",
+    add(D, "dashed: $\\hat g = g$; shaded: in-range grid. *Fewer than 25\\% of clips valid.}",
         "25 (Cosmos only)", lambda: [m for m in PHOTO_MODELS.values() if
                                      J("v2", "photo_text_analysis.json")["results"][f"{m}/projectile"]["valid_rate"] < 0.25]
         == ["cosmos2_2b"], "results_v2/photo_text_analysis.json", "the starred model is the only one below 25 %",
@@ -3236,7 +3284,7 @@ def build_ivc_main():
         "112", lambda: {J("v2", "photo_text_vs_main_text.json")[f"{m}/projectile"]["n_pairs"] for m in PHOTO_MODELS.values()}
         | {J("v2", "photo_frame_vs_main_frame.json")["ltx2/projectile"]["n_pairs"]} == {112} and 112,
         "results_v2/photo_*_vs_main_*.json", "n_pairs", kind="int")
-    add(D, "clips, frame channel (solid) and the same generator in the text channel (dotted). (c, d) Pair mode, $g=15$:",
+    add(D, "generator in the text channel (dotted, open markers); dashed: $\\hat g = g$. (c, d) Pair mode, $g=15$: tracked",
         "15", lambda: {byid("main_frame", m, c["clip_id"])["theta"] for m, cs in man("frame")["pair"].items() for c in cs}
         == {15} and 15, MAN, "theta of the pair-mode clips the figure shows", kind="int")
     add(D, "60\\textdegree{} slope is fitted with a quadratic for the acceleration $a$, and", "60",

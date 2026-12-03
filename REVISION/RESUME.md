@@ -31,6 +31,9 @@ comes from, see `PROVENANCE.md`.
   Also 2026-12-01: appendices B and D written, Table 7 restructured, every number of `paper_ivc/main.tex`
   registered (ids `ivc:NNN`). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
   not yet chosen.
+- 2026-12-03: all seven figures of `paper_ivc/` restyled after three reference papers (PhysResponse, Motion
+  Without State, Objects Slower); teaser now compares physics and generated clip at equal times; captions and
+  registry updated (`LOG.md`, last entry).
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 
 ## Open items found while archiving (fix during the rewrite)
