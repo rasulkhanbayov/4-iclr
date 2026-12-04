@@ -37,23 +37,22 @@
                 country={Qatar}}
 
 \begin{abstract}
-Image-to-video generators are increasingly used as controllable simulators, yet benchmarks of their physics
-ask whether a clip looks plausible, not whether it realizes the physical parameter that was requested. We
-present PhysWeep, a measurement protocol for parameter faithfulness. A known parameter (gravity,
-restitution or friction) drives a rendered scene, the generator is asked to realize it through a text
-prompt or through conditioning frames, and the parameter is recovered from the generated pixels by
-tracking and a closed-form physical fit. A recovery counts only if the clip passes validity checks for a
-single, intact object under a fixed camera, and a crossed design of request, scene and sampling noise
-attributes what the recovered value depends on. Artifact injection shows why the checks are needed:
+Image-to-video generators are increasingly used as controllable simulators, yet physics benchmarks ask
+whether a clip looks plausible, not whether it realizes the requested physical parameter. We present
+PhysWeep, a measurement protocol for parameter faithfulness. A known parameter (gravity, restitution or
+friction) drives a rendered scene, the generator is asked to realize it through a text prompt or
+conditioning frames, and the parameter is recovered from the pixels by tracking and a closed-form
+physical fit. A recovery counts only if the clip passes validity checks for a single, intact object under
+a fixed camera, and a crossed design of request, scene and sampling noise attributes what the recovered
+value depends on. Artifact injection shows the checks are needed:
 fragmented, duplicated or growing objects fit the physical law almost perfectly while their estimates are
-off by 50 to 538 percent. On nine open generators and 2,736 text-conditioned clips, 37 percent of clips are
-valid measurements, and the recovered value does not follow the request: the confidence interval of the
-in-range slope contains zero for all 24 model and system pairs with enough valid clips, and the sampling
-noise explains the recovered value more often than the request does. Rebuilding the projectile scene from
-photographs of walls and floors leaves the slope interval containing zero for every generator with enough
-valid clips. When the parameter is implied by
-conditioning frames instead of text, one model, LTX-2, continues a falling motion with the acceleration
-it was shown (slope 0.92, 95\% confidence interval 0.29 to 1.46). Two vision-language plausibility raters
+off by 50 to 538 percent. On nine open generators and 2,736 text-conditioned clips, 37 percent are valid
+measurements, and the recovered value does not follow the request: the in-range slope's confidence
+interval contains zero for all 24 model and system pairs with enough valid clips, and sampling noise
+explains the recovered value more often than the request. In projectile scenes rebuilt from
+photographed rooms, the interval still contains zero for every generator with enough valid clips.
+Given conditioning frames instead of text, one model, LTX-2, continues a fall with the acceleration it
+was shown (slope 0.92, 95\% confidence interval 0.29 to 1.46). Two vision-language plausibility raters
 track neither faithfulness nor measurement validity consistently.
 \end{abstract}
 
@@ -92,12 +91,13 @@ to a requested value.
 \includegraphics[width=\textwidth]{fig_teaser.pdf}
 \caption{(a) Three clips from Wan2.2-I2V-A14B that differ only in the requested gravity (scene seed 0, noise
 seed 1000). Top: the request read literally, the first frame's ball dropped from rest under $g$. Bottom: the
-generated clip. Both at eight equal times over the 0.71\,s the ball needs to reach the floor under
-9.8\,m\,s$^{-2}$, earlier frames fainter; dashed: the physical path; red mark: where physics puts the ball at
-the last time. Under the request the ball would reach the floor at 1.77, 0.71 and 0.45\,s; in the generated
-clips it does so at 1.81, 1.25 and 1.31\,s. Recovered $\hat g$ = $-0.05$, 0.34 and 0.17. (b) Median recovered
-$\hat g$ against requested $g$, valid projectile clips, all nine generators. Dashed: $\hat g = g$; shaded:
-in-range grid.}
+generated clip. Each tile overlays eight equal times over the 0.71\,s the ball needs to reach the floor under
+9.8\,m\,s$^{-2}$, earlier positions fainter; light blue: the start height; dashed (bottom row): the physical
+path over the same time, with an open circle where physics puts the ball at the last time. Each tile also gives
+the floor contact: at 1.77, 0.71 and 0.45\,s under the request, at 1.81, 1.25 and 1.31\,s in the generated clips.
+Recovered $\hat g$ = $-0.05$, 0.34 and 0.17. (b) Median recovered $\hat g$ against requested $g$, valid
+projectile clips, all nine generators; dashed: $\hat g = g$; shaded: in-range grid. The medians of the other
+eight generators (all but HunyuanVideo-1.5) stay between $-1.1$ and 0.9.}
 \label{fig:teaser}
 \end{figure}
 
@@ -158,7 +158,10 @@ VideoPhy and VideoPhy-2 collect human and learned judgements on generated clips
 by physical law \citep{meng2024phygenbench,phyworldbench2025,t2vphysbench2025}; VBench-2.0 and
 WorldModelBench add physics dimensions to broad generation benchmarks \citep{vbench2_2025,li2025worldmodelbench};
 PhyGround and Physion-Eval study how reliable such judgements are \citep{phyground2026,zhang2026physioneval};
-LikePhys scores plausibility by likelihood \citep{likephys2025}. These benchmarks measure whether motion looks
+LikePhys scores plausibility by likelihood \citep{likephys2025}. PhysicsLENS comes closest to a requested
+value: it keeps the conditioning frame fixed, states a physical property in the scene description, and has
+human raters judge whether the video honors it, finding that plausible-looking videos often ignore the stated
+property \citep{milkey2026physicslens}. These benchmarks measure whether motion looks
 right. They do not fix a physical parameter and check whether the generated motion realizes it, which is
 the question here. Our rater experiment (Section~\ref{sec:raters}) tests directly whether plausibility scores
 carry information about parameter error.
@@ -168,11 +171,22 @@ A smaller group reads physical quantities from generated video. Physics-IQ compa
 of real experiments with the recorded outcome \citep{motamed2025physicsiq}. PISA measures falling objects to
 guide physics post-training \citep{li2025pisa}, and the Morpheus benchmark fits conservation laws to
 trajectories from real physical experiments \citep{zhang2025morpheus}. Thozhiyoor et al.~\citep{thozhiyoor2026gravity} recover
-an effective gravity from generated falls and find it consistently below Earth gravity. CRONOS tests whether
+an effective gravity from generated falls and find it consistently below Earth gravity, and Principia tests
+calibration-free relations between two objects that obey the same law \citep{thozhiyoor2026principia}.
+Motion Without State holds the law and the initial state fixed and shows that prompt wording and clip length
+shift the measured motion, including the apparent gravity \citep{li2026motionwithoutstate}; in a PhysWeep
+sweep both are held fixed and only the requested value changes. CRONOS tests whether
 predictions change consistently under counterfactual interventions \citep{begiristain2026cronos}, and
 Kang et al.~\citep{kang2025howfar} probe in- and out-of-distribution generalization on synthetic 2D physics with models
 trained from scratch. We share the readout with these works but ask a different question: whether the
 recovered value of a frozen generator moves with the value that was requested, and what it follows instead.
+PhysResponse, the work closest to ours, asks it too: it states gravity, friction or initial speed in the
+prompt of image-to-video models, recovers the effective value by fitting a simulator to tracked household
+objects, and finds that no model follows the prompted physics \citep{li2026physresponse}. It screens clips
+for measurability with a vision-language model and human checks, uses a single sampling seed, and
+fine-tunes generators on simulated videos. PhysWeep differs in three ways: it crosses the request with scene
+and noise seeds to attribute what the recovered value follows, it validates rule-based measurement checks by
+artifact injection, and it adds a frame channel in which the parameter is shown rather than named.
 
 \paragraph{Physical parameters from video}
 Estimating physical parameters from video is a classic system-identification problem; recent methods
@@ -186,8 +200,10 @@ at all.
 \paragraph{Physics-aware generation}
 Several methods add physical control to generation, through simulation in the loop, force or parameter
 conditioning, or representation alignment
-\citep{liu2024physgen,gillman2025forceprompting,physchoreo2025,phyparam2026,videorepa2025,lapg2026}. Their
-claims of control are exactly what a fixed external measurement can check; PhysWeep applies to any model
+\citep{liu2024physgen,gillman2025forceprompting,physchoreo2025,phyparam2026,videorepa2025,lapg2026}.
+SCENARIO evaluates its trained generator with a one-factor sweep that compares generated and ground-truth
+responses to a single parameter change \citep{yue2026scenario}. Such claims of control are exactly what a
+fixed external measurement can check; PhysWeep applies to any model
 that accepts an image with a prompt or conditioning frames.
 
 \paragraph{The sampling seed}
@@ -259,16 +275,18 @@ intervals exclude zero.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_pipeline.pdf}
-\caption{The PhysWeep pipeline. (1) A known $\theta$ (here $g=1.6$, one of seven values) sets the request; the
-renderer draws the first frame from the scene seed, and the generator receives it with a prompt that names the
-value (text channel) or with further frames whose motion implies it (frame channel). (2) Each of the nine
-frozen generators makes a clip; the noise seed sets its sampling noise. (3) The ball is tracked and the clip
-passes the validity checks of Section~\ref{sec:validity} in order; 1,007 of the 2,736 text-channel clips are
-valid. (4) A closed-form fit gives $\thetah$; over a sweep we report slope, rank correlation and error, and
-split the variance of $\thetah$ into request, scene-seed and noise-seed shares (chance-corrected; shown for
-this generator on the projectile). Shown: the clip of
-Fig.~\ref{fig:teaser}a for $g=1.6$ (Wan2.2-I2V-A14B, scene seed 0, noise seed 1000), eight frames of the fitted
-window with earlier frames fainter.}
+\caption{The PhysWeep pipeline. A known $\theta$ (here $g=1.6$, one of seven values from 1.6 to 25) sets the
+request. The renderer draws the first frame from the scene seed; the generator receives it with a prompt that
+names the value (text channel) or with further frames whose motion implies it (frame channel: a second key
+frame, or the first 5 or 9 frames). Each of the nine frozen generators makes a clip; the noise seed sets
+its sampling noise. The filmstrips show the simulator's own clip (top) and the generated clip (bottom) at four
+equal times from 0 to 0.96\,s. Measurements, for the simulator (above) and the generated clip (below): the
+tracked ball; the object mask the validity checks of Section~\ref{sec:validity} read (1,007 of the 2,736
+text-channel clips are valid); the closed-form fit of the height over time, here $\hat g=-0.05$; and the
+sweep, $\thetah$ against $\theta$ over all requests (the simulator at scene seed 0, and this generator's
+median), from which we report slope, rank correlation and error and split the variance of $\thetah$ into
+request, scene-seed and noise-seed shares.
+Shown: the clip of Fig.~\ref{fig:teaser}a for $g=1.6$ (Wan2.2-I2V-A14B, scene seed 0, noise seed 1000).}
 \label{fig:pipeline}
 \end{figure}
 
@@ -283,7 +301,7 @@ successive bounce heights; and the slide's acceleration along a 60\textdegree{} 
 coefficient. Scenes are rendered at 24 frames per second over 1\,s with a single dark disk (radius 8\,px on a
 256\,px frame) and a scale of 40\,px per metre. The structured style used in all main runs draws the floor
 and the slope; a shaded style adds a gradient background, a textured floor, a shaded ball and a drop shadow
-(Fig.~\ref{fig:scenes}). In both styles all drawing outside the ball stays at grey levels the tracker
+(Fig.~\ref{fig:scenes}). In both styles all drawing outside the ball stays at gray levels the tracker
 ignores. A photo style, used for the projectile in one check (Section~\ref{sec:photo}), builds four rooms
 from photographed wall and floor textures (CC0, Poly Haven) tiled at their real-world size, with a shaded blue
 ball, soft shadows and the floor in perspective. It is rendered at 1536$\times$768 pixels and scaled to each
@@ -309,10 +327,10 @@ Inclined slide & friction $\mu$ & 0.1, 0.2, 0.3, 0.4 & 0.01, 1.0 \\
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_scenes.pdf}
-\caption{The three systems. (a) The conditioning frame in the structured style used in all main runs and in
-the shaded style of the ablation. (b) The simulator's own 1\,s clip for three parameter values: nine of its 24
-frames, earlier frames fainter, with the path dashed. The bouncing ball drops only 15\,px, so its panels also
-plot the height above the floor over the clip.}
+\caption{The three systems as the simulator renders them (scene seed 0): for each, three parameter values in
+the structured style used in all main runs and the middle value in the shaded style of the ablation. Each
+column shows five of the clip's 24 frames, at equal times from 0 to 0.96\,s, top to bottom. The bouncing ball
+drops only 15\,px, so its frames are cropped near the floor and enlarged 4$\times$.}
 \label{fig:scenes}
 \end{figure}
 
@@ -345,7 +363,7 @@ per value and scene seed, 152 per model).
 \subsection{Recovering $\thetah$}
 \label{sec:recovery}
 Generated frames are center-cropped and resized to the 256\,px analysis frame of the renderer, so tracks and
-fits use the renderer's coordinates. The tracker takes the centroid of pixels within 30 grey levels of the
+fits use the renderer's coordinates. The tracker takes the centroid of pixels within 30 gray levels of the
 ball above the floor line. Each clip is fitted in its model's declared frame rate, since frame rates range
 from 8 to 24 frames per second across generators (\ref{app:settings}). For the projectile and the
 slide the fit uses only frames before the ball reaches the floor, because a generated landing and rest would
@@ -370,7 +388,7 @@ CoTracker3 \citep{karaev2024cotracker3} tracks every valid clip a second time; a
 both estimates pass the fit gate and agree within a tolerance per system. The thresholds were fixed in code
 before the first re-analysis. Three rules were added after inspecting data and are reported as such: the
 static rule, the camera rule and searching for the object only above the floor line (one generator draws a
-contact shadow under the ball). In the photo style the object is found by its colour instead (hue 190 to
+contact shadow under the ball). In the photo style the object is found by its color instead (hue 190 to
 265\textdegree, saturation at least 0.40, value at least 0.12), a rule fixed before any photo clip was
 generated; all other rules are unchanged.
 
@@ -417,8 +435,10 @@ which restitution is read from bounce peaks a few pixels apart.
 \centering
 \includegraphics[width=\textwidth]{fig_trackers.pdf}
 \caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks
-over the fitted frames (blob centroid red, CoTracker3 blue dashed) and the estimate of each. (b) The fitted
-coordinate over time; dotted lines mark where each tracker detects floor contact.}
+over the fitted frames, drawn on the clip's frames overlaid with earlier frames fainter (blob centroid dark
+blue, CoTracker3 gold, a dot at the last tracked position), with the requested value (purple) and the estimate
+of each tracker. (b) The fitted coordinate over time; dotted lines mark where each tracker detects floor
+contact.}
 \label{fig:trackers}
 \end{figure}
 
@@ -476,11 +496,14 @@ system; its estimator needs at least two clean bounces.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_failures.pdf}
-\caption{One example per validity failure, with the blob track: extra objects (HunyuanVideo-1.5, up to seven
+\caption{One example per validity failure: extra objects (HunyuanVideo-1.5, up to seven
 in a frame), the ball growing (DynamiCrafter, area up to 78.9 times its first-frame area), a moving floor line
 (CogVideoX-5B, 8\,px), no motion (DynamiCrafter, at most 0.1\,px), and a clean single ball whose motion does
-not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$). Left: the clip and the label it receives; middle: four
-frames; right: what fails.}
+not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$). Left: the failure, request, generator, system and clip
+length $T$. Middle: the simulator for the same request and scene seed (reference; for the projectile, the first
+frame's ball dropped from rest) and the generated clip, at six equal times over $T$; red boxes mark each object
+the shape check counts, dashed red lines a moved floor line. Right: the quantity the check measures in the
+reference and in the generated clip, its pass rule, and the label. The dotted box groups the two shape failures.}
 \label{fig:failures}
 \end{figure}
 
@@ -546,7 +569,7 @@ Wan2.2-I2V-A14B), so the result is tied to the scene seed and noise, not to the 
 The shaded scenes are still drawings. We therefore rebuilt the projectile scene in four rooms made from
 photographed walls and floors (Fig.~\ref{fig:photo}a) and reran the four generators of the shaded ablation in
 the text channel and LTX-2 in the frame channel, 112 clips each, paired with their structured twins. The
-colour rule, the analysis and the reading rules were written down before the first photo clip was generated,
+color rule, the analysis and the reading rules were written down before the first photo clip was generated,
 among them that a slope is not interpreted when fewer than 25\% of the clips are valid. The prompt changes
 only the scene words (``a blue ball falling in a room with acceleration \ldots, realistic video''). A first
 pilot had described the ball as ``a large blue rubber ball'', and the generators followed the word ``large'':
@@ -576,11 +599,12 @@ interval. \dag: fewer than 25\% of clips valid, the floor set before the run; th
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_photo.pdf}
-\caption{Photographed rooms. (a) The conditioning frame of each room, as the analysis sees it. (b)
+\caption{Photographed rooms. (a) The first frame of each of the four rooms as the analysis sees it, with the
+names of its wall and floor textures. (b)
 Wan2.2-I2V-A14B, text channel, room 0, noise seed 1000, requested $g$ = 1.6, 9.8 and 25: eight frames of the
-fitted window (earlier frames fainter), the blob track (red) and the recovered $\hat g$. (c) Median recovered
-$\hat g$ against requested $g$ on valid clips, where at least two are valid; text channel unless marked;
-dashed: $\hat g = g$; shaded: in-range grid. *Fewer than 25\% of clips valid.}
+fitted window in one image, the first and last positions solid and those between faint, and the recovered
+$\hat g$. (c) Median recovered $\hat g$ against requested $g$ on valid clips, where at least two are valid; text
+channel unless marked; dashed: $\hat g = g$. *Fewer than 25\% of clips valid.}
 \label{fig:photo}
 \end{figure}
 
@@ -627,12 +651,14 @@ inserting a bounce in 33 of 112 projectile clips.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_frame.pdf}
-\caption{Frame channel. (a) LTX-2 clips with nine given frames (blue track), the generated continuation
-(red track) and the simulator's own 1\,s path (dashed); recovered $\hat g$ = 1.47, 9.58 and 23.77. (b) Median
+\caption{Frame channel. (a) LTX-2 clips with nine given frames, at $g$ = 1.6, 9.8 and 25: the simulator's own
+1\,s clip for the same request (top) and the generated clip (bottom), at five equal times from 0 to 0.96\,s;
+shaded: given frames. Recovered $\hat g$ = 1.47, 9.58 and 23.77. (b) Median
 recovered $\hat g$ against requested $g$, valid clips, frame channel (solid, filled markers) and the same
 generator in the text channel (dotted, open markers); dashed: $\hat g = g$. (c, d) Pair mode, $g=15$: tracked
-height between the two key frames (circles) against the true motion and constant-speed motion. (e) The
-frame-channel medians over the scene's first second only, same rules (exploratory).}
+height of each clip against the true motion (dashed) and constant-speed motion (gray) between the two given
+key frames (white circles). (e) The frame-channel medians over the scene's first second only, same rules
+(exploratory). Shaded in (b) and (e): in-range grid; the call-out in (b) gives LTX-2's in-range slope, 0.92.}
 \label{fig:frame}
 \end{figure}
 
@@ -724,6 +750,8 @@ full responsibility for the content of the publication.
 
 %% ============================================================================================================
 \appendix
+\counterwithin*{table}{section}   % Elsevier: Table A.1, B.1, ... restart in each appendix
+\counterwithin*{figure}{section}
 
 \section{Recovering $\thetah$}
 \label{app:recovery}
@@ -876,7 +904,7 @@ the seed; its finite-sample estimates carry the chance correction of \ref{app:de
 The renderer draws a 256$\times$256 frame. It is upscaled with nearest-neighbour interpolation to the
 generator's height and padded at the sides with its edge pixels to the generator's width; the photo scenes
 are rendered at 1536$\times$768 and scaled with Lanczos interpolation, then cropped at the sides. For analysis,
-the centre square of every generated frame is resized back to 256$\times$256, so the physics square is the
+the center square of every generated frame is resized back to 256$\times$256, so the physics square is the
 same in input and output. All diffusers pipelines run in bfloat16 with the weights pinned to the revisions of
 Table~\ref{tab:models} and the noise seed passed as a CUDA generator. DynamiCrafter runs through its own
 inference script at code commit 859021927d8e, with the \texttt{DynamiCrafter\_512} checkpoint at revision

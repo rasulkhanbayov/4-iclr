@@ -9,7 +9,14 @@ Tables in `tables/` are generated, never edited: `code/experiments/v2_paper_tabl
 archived analysis outputs in `results_v2/`. Figures come from `figures/` (`code/experiments/v2_figures.py`).
 `refs.bib` = `paper/main.bib` with the placeholder author lists filled from the arXiv API, the duplicate
 Morpheus entry (`newtonianreal2026`) merged into `zhang2025morpheus` under its current title and author order,
-and ten new entries. `highlights.txt`: 5 bullets, 72-84 characters (Elsevier: at most 85); bullet 3 mentions the photo check (2026-12-01).
+ten new entries, and five more on 2026-12-04 (PhysResponse, Motion Without State, PhysicsLENS, SCENARIO,
+Principia; arXiv metadata, with the preprint DOI). Also on 2026-12-04, nine cited preprints were switched to
+their published versions (proceedings page or Crossref record checked for each): Kang et al. and PhyGenBench
+(ICML 2025), Morpheus and Embodied World (ICML 2026), CoTracker and DynamiCrafter (ECCV 2024), CoTracker3
+(ICCV 2025), CogVideoX (ICLR 2025), PhysChoreo (ECCV 2026, from the Crossref record only). WorldModelBench now
+names the NeurIPS Datasets and Benchmarks Track. Model and benchmark names in titles are braced, because
+`elsarticle-num` lower-cases titles. 15 cited entries are still arXiv-only (no published version found).
+`highlights.txt`: 5 bullets, 72-84 characters (Elsevier: at most 85); bullet 3 mentions the photo check (2026-12-01).
 The WACV paper in `paper/` is unchanged.
 
 ## Open items
@@ -22,11 +29,17 @@ Authors only:
 - Figure 2 (pipeline): done 2026-12-03 (`fig_pipeline` in `v2_figures.py`), redrawn the same day as four
   numbered panels with both channels, both seeds, the validity checks in order and the reported metrics; real
   Wan2.2-I2V-A14B clip.
-- All seven figures restyled 2026-12-03 after PhysResponse, Motion Without State and "Objects in Generated Videos
-  Are Slower Than They Appear" (see `LOG.md`); captions rewritten, new caption numbers registered. Figures are
-  drawn at 7.0 in and print at 80% in the 12pt preprint layout.
-- The IVC Guide for Authors could not be fetched (403 to automated access). Check in a browser: review model
-  (single- or double-anonymized), length limits, abstract length, keywords, graphical abstract.
+- All seven figures redrawn 2026-12-03, each after one figure of a closely related paper (see `LOG.md`);
+  captions rewritten, new caption numbers registered. Figures are drawn at 5.6 in, the preprint text width, so
+  they print at 100%.
+- IVC Guide for Authors checked 2026-12-04 (copy: `../../guidelines_ivc.txt`). Single-anonymized review, so
+  author names stay. Met: abstract at most 250 words (trimmed to 246), 1-7 keywords (6), 3-5 highlights of at
+  most 85 characters, word count 4,500-7,500 excluding references, captions, tables and everything after the
+  references (about 5,500; appendices are after the references), appendix tables numbered per appendix
+  (Table B.1, D.1, ...), numbered references in order of citation, the declarations in the required order and
+  wording, American spelling throughout. Still open: a graphical abstract (required; at least 1328 px wide,
+  readable at 13 cm), the affiliation's postal address, the research-data link (Option C: deposit the data
+  and link it at submission), and at submission the figures as separate files plus the declarations form.
 - Proposition in Appendix C: done. Parts (i)-(iii) adapted from the WACV appendix (Sec. S3), part (iv) new;
   checked 2026-12-03 at the authors' request (analytic re-derivation + `experiments/v2_prop_check.py`).
 

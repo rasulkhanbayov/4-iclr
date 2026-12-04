@@ -754,3 +754,115 @@ value gold), pill tags for rows, italic labels written on reference lines, grey 
   manifest). `PROVENANCE.md` regenerated.
 - Note: figures are drawn at 7.0 in (the two-column journal width); in the 12pt preprint layout (text width
   5.6 in) they print at 80%, so the smallest labels are about 5 pt.
+
+## 2026-12-03 (later) — all seven figures redrawn after the six closest papers
+
+The authors asked for the figures to be redone after the closest published work. Six papers were chosen and
+approved: Motion Without State, Physics-IQ, Kang et al. 2025, PhysResponse, "Objects in Generated Videos Are
+Slower Than They Appear" and PhyParam. Every figure of each paper was rendered and its style described; in the
+end no figure of ours copies PhyParam. A mapping (one reference figure per figure of ours) was approved. Side-by-side previews (ours
+next to the reference) were made in `code/preview3/`, and the authors approved all seven ("apply all").
+None of these papers was added to `refs.bib` or the paper; they are named only in code comments.
+
+- Mapping (from the section comments in `code/experiments/v2_figures.py`):
+  - teaser: Motion Without State Fig. 1 (clips) and Fig. 3 (plot)
+  - pipeline: Physics-IQ Fig. 2
+  - scenes: Kang et al. Fig. 2
+  - trackers: PhysResponse Fig. 6
+  - failures: PhysResponse Fig. 7
+  - photo: Objects Slower Figs. 15/3 (tiles) and Fig. 2 (plot)
+  - frame: Kang et al. Fig. 10 (clips) and Motion Without State Fig. 3 (plots)
+- Figure width: all figures are now drawn at 5.6 in, the preprint text width. The earlier 7.0 in drawing printed
+  at 80% (see the previous entry).
+- Data and selection: unchanged. Every printed number and every count word ("nine generators", "seven values",
+  "five frames") now comes from the data and is written to the manifest.
+- New manifest keys:
+  - teaser: `others_n`, `others_excluded`, `others_excluded_spread`. The call-out's excluded model is now
+    chosen by a rule (the largest spread of medians; `selection_rules.teaser_callout`), not by name. That
+    model is HunyuanVideo-1.5 (spread 8.37); the other eight stay between −1.06 and 0.88.
+  - pipeline: `grid`, `n_models`, `n_given_frame_channel` [5, 9], `sim_end_s` 0.9583.
+  - scenes: `frame_rate`, `n_frames`, `times_s`, `frames_shown`, `crop_zoom`.
+  - `selection_rules.failure_reference`.
+- Correction found while porting:
+  - The pipeline label said the frame channel gives "5 or 9" frames, but pair mode gives a second key frame
+    instead. The label now reads "Given frames (frame channel)", and the caption says "a second key frame, or
+    the first 5 or 9 frames".
+  - The scenes caption said "nine" frames; the redrawn figure shows five equal times from 0 to 0.96 s (24
+    frames at 24 fps, last frame at 0.96 s, not 1 s).
+- Code fix: `v2_figure_options.py` imports `v2_figures` and sets its own rcParams (160 dpi, 8 pt). v2_figures
+  now imports it lazily through `options()`, which re-applies the house `STYLE`. Before this fix, the PNGs of
+  the pipeline and scenes figures came out at 160 dpi.
+- Checks:
+  - The rendered teaser, trackers, failures, photo and frame figures are pixel-identical to the approved
+    previews.
+  - The pipeline and scenes figures differ only in the corrected labels, checked by eye.
+- Captions: all seven rewritten.
+- Registry:
+  - Anchors were updated in place.
+  - The new caption numbers were appended at the end of `build_ivc_main()`, so existing `ivc:` ids are kept.
+  - The 0.96 s value is recomputed from the renderer, with a manifest cross-check.
+  - LTX-2's 0.92 is recomputed from the frame-channel fan, with a manifest cross-check.
+  - One new check ("1.6 to 25") first failed on a bug in the check itself: `theta_grid` returns
+    (value, split) pairs. It was fixed to compare the values.
+  - `PROVENANCE.md` was regenerated: 1,379 entries, 1,335 match. All `ivc:` entries pass. The only MISMATCHes are
+    the same 8 known ones in the WACV `paper/`.
+- `paper_ivc/main.pdf` rebuilt: 37 pages, no undefined references; the two overfull boxes (lines 65 and 410)
+  existed before.
+- Backups of the previous figures, manifest, `v2_figures.py`, `main.tex` and `reproduce_numbers.py` are in the
+  session scratchpad (`backup_figures_before_port/`); they are lost on reboot. Git holds the committed versions.
+
+## 2026-12-04 — guide check, references, release builder
+
+- Checked `paper_ivc/` against the IVC guide (`4-ICLR/guidelines_ivc.txt`) and fixed:
+  - Appendix tables and figures are now numbered per appendix (Table B.1, D.1, D.2, E.1), as Elsevier asks.
+  - US spelling: grey → gray (3), colour → color (2), centre → center (1).
+  - The abstract is shortened from 269 to 246 words (the guide allows at most 250). Its numbers are unchanged.
+  - The main text is about 5.5k words, inside the 4,500–7,500 range.
+- Still needed for submission (in `paper_ivc/README.md`): a graphical abstract (required), the affiliation's
+  postal address, a link to the research data, figures uploaded as separate files, and the declarations form.
+- Related work: five uncited close papers added: PhysResponse (positioned in its own passage: prompted g,
+  friction or speed, a single sampling seed, no validity layer), PhysicsLENS, SCENARIO, Principia and Motion
+  Without State. Their five entries in `refs.bib` use arXiv metadata and the preprint DOI.
+- References (an agent's sweep of every arXiv-only cited entry; every venue checked on the proceedings page,
+  PhysChoreo on its Crossref record only):
+  - Nine are now cited as their published versions, with the published author lists:
+    - Kang et al. and PhyGenBench (ICML 2025);
+    - Morpheus and Embodied World (ICML 2026);
+    - CoTracker and DynamiCrafter (ECCV 2024);
+    - CoTracker3 (ICCV 2025);
+    - CogVideoX (ICLR 2025);
+    - PhysChoreo (ECCV 2026).
+  - WorldModelBench names the NeurIPS Datasets and Benchmarks Track.
+  - `elsarticle-num` lower-cases titles, so model and benchmark names are braced (LTX-Video, Qwen2.5-VL, …).
+  - 15 cited entries have no published version yet.
+  - The Sora report (the only web reference) now has its current URL and "Accessed 4 December 2026", as the
+    guide asks for web references.
+- `paper_ivc/README.md`: the figure width now reads 5.6 in (was 7.0 in), and the guide check and reference
+  updates are recorded.
+- Licences, read at the pinned revisions:
+  - HunyuanVideo-1.5: the licence excludes the EU, the UK and South Korea, and §5(c) forbids using or
+    displaying outputs outside the licensed territory. Its frames appear in Fig. 5 (failures) and Fig. 4
+    (trackers).
+  - LTX-2: entities with at least $10M annual revenue (including affiliates) need a paid licence to use the
+    model, and outputs must be disclosed as machine-generated. LTX-2 frames appear in Figs. 4 and 7 (frame
+    channel).
+- Release builder for step 9 (`archive/release_to_hf.py`, card template `archive/release_card.md`):
+  - It builds a staging folder of symlinks to the six paper runs (5,992 clip records), `results_v2` (without
+    step reports and dry runs), the code (without `preview3`), the lock files, the pinned model revisions and
+    the photo textures, plus a generated dataset card and `MANIFEST.sha256`.
+  - Videos of HunyuanVideo-1.5 and LTX-2 are held back by default; their records are included.
+  - Two cluster default paths in the released code are rewritten in the staged copy.
+  - The build stops if a staged text file contains the account name, a cluster path or a token.
+  - Build-only test, nothing uploaded:
+    - Staging: 4,567 files, 18.5 GB (4,400 videos), at `$BASE/hf_release_staging`.
+    - Records: 5,992 clips in 29 run/model folders.
+    - The private-string scan was clean.
+  - A bug found in the test and fixed: the manifest hashed the original of the two rewritten code files, not the
+    staged copy. The builder now hashes the staged files. `--refresh-card` rewrites the card and re-hashes those
+    lines without re-hashing 18 GB.
+  - After the fix, all 167 non-video files and a sample of videos pass `sha256sum -c`.
+  - The upload commands are for the authors to run.
+- `code/preview3/` stays (authors' decision).
+- Registry: anchors updated for the abstract and spelling lines. `PROVENANCE.md` regenerated: 1,379 entries,
+  1,335 match, all `ivc:` entries pass, and only the 8 known MISMATCHes in the WACV `paper/` remain.
+  `paper_ivc/main.pdf` rebuilt: 38 pages, no undefined references, the same two overfull boxes (lines 64, 425).

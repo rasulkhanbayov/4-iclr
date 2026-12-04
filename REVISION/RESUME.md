@@ -20,7 +20,7 @@ comes from, see `PROVENANCE.md`.
   figures onto ours).
 - Step 11 started 2026-11-28: first full draft in `paper_ivc/` (elsarticle, 28 pages, compiles; open items in
   `paper_ivc/README.md`). The WACV text in `paper/` is unchanged.
-- Not started: step 9 (dataset release), Figure 2 (yours, PaperBanana), step 12 (final verification).
+- Not started: step 12 (final verification). Step 9 (dataset release) is built but not uploaded.
 - 2026-11-29: realistic-scene check prepared (`results_v2/PHOTO_CHECK.md`): photo scenes, colour tracker
   (validity amendment 4), CPU positive control passed. Pilot 1 ran and was checked the same day: the prompt
   word "large" made Wan2.2-A14B (and sometimes DynamiCrafter and Cosmos) add a big ball, so the prompt was
@@ -33,7 +33,14 @@ comes from, see `PROVENANCE.md`.
   not yet chosen.
 - 2026-12-03: all seven figures of `paper_ivc/` restyled after three reference papers (PhysResponse, Motion
   Without State, Objects Slower); teaser now compares physics and generated clip at equal times; captions and
-  registry updated (`LOG.md`, last entry).
+  registry updated. Later the same day all seven were redrawn again, each after one figure of the six closest
+  papers (mapping and previews approved by the authors, "apply all"); drawn at the 5.6 in text width; captions,
+  registry and `PROVENANCE.md` updated (`LOG.md`). `code/preview3/` (the approved side-by-side previews) stays.
+- 2026-12-04: checked against the IVC guide (appendix numbering, US spelling, abstract 246 words); five close
+  papers added to related work; nine cited preprints switched to their published versions. Step 9 has a
+  builder, `archive/release_to_hf.py` (card `archive/release_card.md`), tested without uploading. The authors
+  run the upload. HunyuanVideo-1.5 and LTX-2 videos are held back until the licence questions are settled.
+  Still needed for submission: graphical abstract, postal address, data link (`paper_ivc/README.md`).
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 
 ## Open items found while archiving (fix during the rewrite)
