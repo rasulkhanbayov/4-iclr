@@ -2,14 +2,18 @@
  "selection_rules": {
   "teaser_model": "the model with the most valid projectile clips in main_text",
   "teaser_seeds": "the first (scene seed, noise seed), in seed order, at which g = 1.6, 9.8 and 25 are all valid",
+  "teaser_callout": "range of the median g_hat of every model but the one whose medians spread most (max - min)",
   "multiple_objects": "invalid_shape with a multiple/missing-object failure: most components in a frame",
   "unstable_size": "invalid_shape with only a size failure: largest area ratio to frame 0",
   "camera": "invalid_camera: largest floor-line shift",
   "static": "invalid_static: smallest maximum displacement",
   "fit": "invalid_fit with a clean single object of stable size, tracked in >= 95% of frames: lowest R^2",
-  "trackers": "all valid clips whose second tracker disagrees, ordered by relative difference of the two estimates",
+  "failure_reference": "the simulator for the same system, parameter and scene seed at the clip's own times; projectile: the first frame's ball dropped from rest (free_fall), because the projectile simulator's launch speed depends on the clip length",
+  "trackers": "all valid clips whose second tracker disagrees, ordered by relative difference of the two estimates (the first five shown)",
+  "scenes": "scene seed 0; three values per system (low, middle, high of the v1 grid) and the middle value shaded",
   "photo_clips": "photo_text, Wan2.2-I2V-A14B: the first (scene seed, noise seed), in seed order, at which g = 1.6, 9.8 and 25 are all valid",
   "pipeline": "the teaser's g = 1.6 clip (Wan2.2-I2V-A14B, main_text, scene seed 0, noise seed 1000)",
+  "no_frames": "models whose generated frames are not shown (HunyuanVideo-1.5, LTX-2) are never picked for the failure figure; in the tracker figure their clip is drawn on our input frame; in the frame figure the ball is redrawn by our renderer at the positions tracked in the clip",
   "frame_model": "frame channel: the model with the largest in-range slope on valid projectile clips",
   "frame_seeds": "as for the teaser: first (scene seed, noise seed) at which g = 1.6, 9.8 and 25 are all valid",
   "frame_pair": "pair mode: every valid projectile clip at g = 15 (highest in-range g), scene seed 0"
@@ -87,6 +91,12 @@
    0.5102,
    0.6122,
    0.7143
+  ],
+  "crop_px": [
+   13.8,
+   143.4,
+   252.0,
+   94.0
   ],
   "medians": {
    "cogvideox": {
@@ -174,7 +184,10 @@
   "others_range": [
    -1.056399399052745,
    0.8840373522448096
-  ]
+  ],
+  "others_n": 8,
+  "others_excluded": "hunyuan15_i2v",
+  "others_excluded_spread": 8.371024693890426
  },
  "scenes": {
   "scene_seed": 0,
@@ -196,83 +209,298 @@
    ]
   },
   "frame_rate": 24,
-  "note": "right: nine frames of the simulator's own 24-frame, 1 s clip, earlier frames fainter, centroid path dashed; bouncing ball also height above the floor over the clip (inset), since its drop is 15 px"
+  "n_frames": 24,
+  "times_s": [
+   0.0,
+   0.2396,
+   0.4792,
+   0.7188,
+   0.9583
+  ],
+  "frames_shown": [
+   0,
+   6,
+   12,
+   17,
+   23
+  ],
+  "shaded_theta": {
+   "projectile": 9.8,
+   "bouncing_ball": 0.6,
+   "inclined_slide": 0.4
+  },
+  "crops": {
+   "bouncing_ball": [
+    106.5,
+    170.5,
+    240.0,
+    176.0
+   ]
+  },
+  "crop_zoom": {
+   "bouncing_ball": 4.0
+  }
  },
  "failures": {
   "multiple_objects": {
-   "clip_id": "8f9edba002f9",
-   "model": "hunyuan15_i2v",
-   "system": "projectile",
-   "theta": 15,
+   "clip_id": "892d31453914",
+   "model": "dynamicrafter",
+   "system": "inclined_slide",
+   "theta": 0.2,
+   "scene_seed": 0,
    "label": "invalid_shape",
    "rule": "invalid_shape with a multiple/missing-object failure: most components in a frame",
-   "shown": "up to 7 objects in a frame",
-   "frames_shown": [
+   "shown": "up to 6 objects in a frame",
+   "clip_length_s": 0.625,
+   "times_s": [
+    0.0,
+    0.125,
+    0.25,
+    0.375,
+    0.5,
+    0.625
+   ],
+   "frames_shown_generated": [
     0,
-    11,
-    21,
-    32
-   ]
+    3,
+    6,
+    9,
+    12,
+    15
+   ],
+   "frames_shown_reference": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15
+   ],
+   "reference": {
+    "source": "render_ground_truth",
+    "dt_s": 0.04167,
+    "n_frames": 16,
+    "max_components": 1,
+    "max_area_ratio": 1.02,
+    "ground_row_shift": 0,
+    "max_displacement_px": 44.83,
+    "theta_hat": 0.1954,
+    "r2": 1.0
+   },
+   "generated_recomputed_from_video": {
+    "max_components": 6,
+    "max_area_ratio": 19.415,
+    "ground_row_shift": 0,
+    "max_displacement_px": 104.73
+   }
   },
   "unstable_size": {
    "clip_id": "0101df20e26e",
    "model": "dynamicrafter",
    "system": "projectile",
    "theta": 25,
+   "scene_seed": 3,
    "label": "invalid_shape",
    "rule": "invalid_shape with only a size failure: largest area ratio to frame 0",
    "shown": "object area up to 78.9x frame 0",
-   "frames_shown": [
+   "clip_length_s": 0.625,
+   "times_s": [
+    0.0,
+    0.125,
+    0.25,
+    0.375,
+    0.5,
+    0.625
+   ],
+   "frames_shown_generated": [
     0,
-    5,
-    10,
+    3,
+    6,
+    9,
+    12,
     15
-   ]
+   ],
+   "frames_shown_reference": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15
+   ],
+   "reference": {
+    "source": "free_fall",
+    "dt_s": 0.04167,
+    "n_frames": 16,
+    "max_components": 1,
+    "max_area_ratio": 1.061,
+    "ground_row_shift": 0,
+    "max_displacement_px": 100.0,
+    "theta_hat": 24.9422,
+    "r2": 1.0
+   },
+   "generated_recomputed_from_video": {
+    "max_components": 1,
+    "max_area_ratio": 78.889,
+    "ground_row_shift": 0,
+    "max_displacement_px": 24.64
+   }
   },
   "camera": {
    "clip_id": "e2d38e53e4b4",
    "model": "cogvideox",
    "system": "projectile",
    "theta": 12,
+   "scene_seed": 1,
    "label": "invalid_camera",
    "rule": "invalid_camera: largest floor-line shift",
    "shown": "floor line moves 8 px",
-   "frames_shown": [
+   "clip_length_s": 6.0,
+   "times_s": [
+    0.0,
+    1.2,
+    2.4,
+    3.6,
+    4.8,
+    6.0
+   ],
+   "frames_shown_generated": [
     0,
-    16,
-    32,
+    10,
+    19,
+    29,
+    38,
     48
-   ]
+   ],
+   "frames_shown_reference": [
+    0,
+    10,
+    19,
+    29,
+    38,
+    48
+   ],
+   "reference": {
+    "source": "free_fall",
+    "dt_s": 0.125,
+    "n_frames": 49,
+    "max_components": 1,
+    "max_area_ratio": 1.026,
+    "ground_row_shift": 0,
+    "max_displacement_px": 100.0,
+    "theta_hat": 12.0,
+    "r2": 1.0
+   },
+   "generated_recomputed_from_video": {
+    "max_components": 4,
+    "max_area_ratio": 8.23,
+    "ground_row_shift": 8,
+    "max_displacement_px": 114.65
+   }
   },
   "static": {
    "clip_id": "38e0469a8d5f",
    "model": "dynamicrafter",
    "system": "bouncing_ball",
    "theta": 0.8,
+   "scene_seed": 0,
    "label": "invalid_static",
    "rule": "invalid_static: smallest maximum displacement",
    "shown": "ball moves at most 0.1 px",
-   "frames_shown": [
+   "clip_length_s": 0.625,
+   "times_s": [
+    0.0,
+    0.125,
+    0.25,
+    0.375,
+    0.5,
+    0.625
+   ],
+   "frames_shown_generated": [
     0,
-    5,
-    10,
+    3,
+    6,
+    9,
+    12,
     15
-   ]
+   ],
+   "frames_shown_reference": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15
+   ],
+   "reference": {
+    "source": "render_ground_truth",
+    "dt_s": 0.04167,
+    "n_frames": 16,
+    "max_components": 1,
+    "max_area_ratio": 1.061,
+    "ground_row_shift": 0,
+    "max_displacement_px": 14.73,
+    "theta_hat": null,
+    "r2": 0.0
+   },
+   "generated_recomputed_from_video": {
+    "max_components": 1,
+    "max_area_ratio": 1.0,
+    "ground_row_shift": 0,
+    "max_displacement_px": 0.1
+   }
   },
   "fit": {
    "clip_id": "626eafdd3b25",
    "model": "cosmos2_2b",
    "system": "bouncing_ball",
    "theta": 0.6,
+   "scene_seed": 0,
    "label": "invalid_fit",
    "rule": "invalid_fit with a clean single object of stable size, tracked in >= 95% of frames: lowest R^2",
    "shown": "fit R$^2$ = -1.46",
-   "frames_shown": [
+   "clip_length_s": 5.75,
+   "times_s": [
+    0.0,
+    1.15,
+    2.3,
+    3.45,
+    4.6,
+    5.75
+   ],
+   "frames_shown_generated": [
     0,
-    31,
-    61,
+    18,
+    37,
+    55,
+    74,
     92
-   ]
+   ],
+   "frames_shown_reference": [
+    0,
+    28,
+    55,
+    83,
+    110,
+    138
+   ],
+   "reference": {
+    "source": "render_ground_truth",
+    "dt_s": 0.04167,
+    "n_frames": 139,
+    "max_components": 1,
+    "max_area_ratio": 1.061,
+    "ground_row_shift": 0,
+    "max_displacement_px": 15.0,
+    "theta_hat": 0.5904,
+    "r2": 1.0
+   },
+   "generated_recomputed_from_video": {
+    "max_components": 1,
+    "max_area_ratio": 1.192,
+    "ground_row_shift": 0,
+    "max_displacement_px": 26.97
+   }
   }
  },
  "trackers": {
@@ -289,6 +517,7 @@
     "fit_end_frame_blob": 16,
     "fit_end_frame_cotracker": 16,
     "n_frames": 16,
+    "background": "strobe",
     "same_window_blob": -0.1067828989037222,
     "same_window_cotracker": 0.025615068631541546
    },
@@ -302,6 +531,7 @@
     "fit_end_frame_blob": 25,
     "fit_end_frame_cotracker": 25,
     "n_frames": 25,
+    "background": "strobe",
     "same_window_blob": 0.43930435219381486,
     "same_window_cotracker": 0.9303726418135169
    },
@@ -315,6 +545,7 @@
     "fit_end_frame_blob": 8,
     "fit_end_frame_cotracker": 7,
     "n_frames": 49,
+    "background": "strobe",
     "same_window_blob": 7.8704761904762055,
     "same_window_cotracker": 7.6784702845982125
    },
@@ -328,6 +559,7 @@
     "fit_end_frame_blob": 37,
     "fit_end_frame_cotracker": 32,
     "n_frames": 49,
+    "background": "input_frame",
     "same_window_blob": 0.8357202177820343,
     "same_window_cotracker": 0.8432366459425127
    },
@@ -341,6 +573,7 @@
     "fit_end_frame_blob": 33,
     "fit_end_frame_cotracker": 33,
     "n_frames": 33,
+    "background": "input_frame",
     "same_window_blob": 4.7547523191559895,
     "same_window_cotracker": 3.4575327094905983
    }
@@ -359,16 +592,35 @@
     "r2": 0.9999179216647714,
     "n_given": 9,
     "fit_end": 49,
-    "frames_shown": [
+    "times_s": [
+     0.0,
+     0.2396,
+     0.4792,
+     0.7188,
+     0.9583
+    ],
+    "frames_generated": [
      0,
-     7,
-     14,
-     21,
-     27,
-     34,
-     41,
-     48
-    ]
+     6,
+     12,
+     17,
+     23
+    ],
+    "frames_simulator": [
+     0,
+     6,
+     12,
+     17,
+     23
+    ],
+    "simulator_n_frames": 24,
+    "crop_px": [
+     37.1,
+     166.4,
+     184.7,
+     55.4
+    ],
+    "generated_row": "redrawn_from_track"
    },
    {
     "clip_id": "1a4122927e9f",
@@ -377,16 +629,35 @@
     "r2": 0.9994350058284052,
     "n_given": 9,
     "fit_end": 36,
-    "frames_shown": [
+    "times_s": [
+     0.0,
+     0.2396,
+     0.4792,
+     0.7188,
+     0.9583
+    ],
+    "frames_generated": [
      0,
-     5,
-     10,
-     15,
-     20,
-     25,
-     30,
-     35
-    ]
+     6,
+     12,
+     17,
+     23
+    ],
+    "frames_simulator": [
+     0,
+     6,
+     12,
+     17,
+     23
+    ],
+    "simulator_n_frames": 24,
+    "crop_px": [
+     37.1,
+     166.4,
+     164.6,
+     35.3
+    ],
+    "generated_row": "redrawn_from_track"
    },
    {
     "clip_id": "704744430cfc",
@@ -395,16 +666,35 @@
     "r2": 0.9983232536160107,
     "n_given": 9,
     "fit_end": 27,
-    "frames_shown": [
+    "times_s": [
+     0.0,
+     0.2396,
+     0.4792,
+     0.7188,
+     0.9583
+    ],
+    "frames_generated": [
      0,
-     4,
-     7,
-     11,
-     15,
-     19,
-     22,
-     26
-    ]
+     6,
+     12,
+     17,
+     23
+    ],
+    "frames_simulator": [
+     0,
+     6,
+     12,
+     17,
+     23
+    ],
+    "simulator_n_frames": 24,
+    "crop_px": [
+     3.7,
+     199.8,
+     196.1,
+     0.0
+    ],
+    "generated_row": "redrawn_from_track"
    }
   ],
   "medians_frame": {
@@ -605,6 +895,10 @@
      14,
      17,
      20
+    ],
+    "rows_shown": [
+     23,
+     256
     ]
    },
    {
@@ -620,6 +914,10 @@
      14,
      17,
      20
+    ],
+    "rows_shown": [
+     23,
+     256
     ]
    },
    {
@@ -635,6 +933,10 @@
      14,
      17,
      20
+    ],
+    "rows_shown": [
+     23,
+     256
     ]
    }
   ],
@@ -694,16 +996,107 @@
   "theta_hat": -0.053225167935217435,
   "scene_seed": 0,
   "noise_seed": 1000,
-  "frames_shown": [
+  "times_s": [
+   0.0,
+   0.3194444444444444,
+   0.6388888888888888,
+   0.9583333333333333
+  ],
+  "frames_sim": [
    0,
-   29
+   8,
+   15,
+   23
+  ],
+  "frames_gen": [
+   0,
+   5,
+   10,
+   15
   ],
   "n_clips_text": 2736,
   "n_valid_text": 1007,
-  "shares_corrected_wan_projectile": {
-   "request": 0.0,
-   "scene": 0.12402308939456909,
-   "noise": 0.14584993856527906
-  }
+  "sim_theta_hat_scene0": {
+   "1.6": 1.597659286642823,
+   "5": 4.990406563544065,
+   "7": 6.994464300493221,
+   "9.8": 9.791513293307721,
+   "12": 11.99740487963364,
+   "15": 14.996088408791655,
+   "25": 25.00063898659979
+  },
+  "sim_theta_hat_g16": 1.597659286642823,
+  "wan_medians": {
+   "1.6": 0.09529536313365808,
+   "5": 0.6269992986230999,
+   "7": 0.6184507916169879,
+   "9.8": 0.4617296749536369,
+   "12": 0.7718660755752669,
+   "15": 0.36134984524278746,
+   "25": 0.3843083537779634
+  },
+  "given_frames_shown": [
+   0,
+   4,
+   8
+  ],
+  "grid": [
+   1.6,
+   5,
+   7,
+   9.8,
+   12,
+   15,
+   25
+  ],
+  "n_models": 9,
+  "n_given_frame_channel": [
+   5,
+   9
+  ],
+  "sim_end_s": 0.9583
+ },
+ "graphical": {
+  "size_cm": [
+   13.0,
+   6.0
+  ],
+  "ask": {
+   "clip_id": "765150c12cf2",
+   "model": "wan22_i2v_a14b",
+   "theta": 25,
+   "scene_seed": 0,
+   "quoted": "\u2026acceleration 25.0 meters per second squared\u2026"
+  },
+  "clip": {
+   "clip_id": "765150c12cf2",
+   "model": "wan22_i2v_a14b",
+   "theta": 25,
+   "theta_hat": 0.16601775212343364,
+   "window_s": 0.7143,
+   "floor_time_physics_s": 0.4472,
+   "crop_px": [
+    24.930000000000007,
+    132.93,
+    248,
+    98.0
+   ]
+  },
+  "result": {
+   "text_models": 9,
+   "text_others": 8,
+   "text_others_range": [
+    -1.056399399052745,
+    0.8840373522448096
+   ],
+   "text_excluded": "hunyuan15_i2v",
+   "frame_model": "ltx2",
+   "frame_models": 4,
+   "frame_beta_in": 0.9179328139352722
+  },
+  "png_px": [
+   3071,
+   1417
+  ]
  }
 }

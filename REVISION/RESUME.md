@@ -39,8 +39,15 @@ comes from, see `PROVENANCE.md`.
 - 2026-12-04: checked against the IVC guide (appendix numbering, US spelling, abstract 246 words); five close
   papers added to related work; nine cited preprints switched to their published versions. Step 9 has a
   builder, `archive/release_to_hf.py` (card `archive/release_card.md`), tested without uploading. The authors
-  run the upload. HunyuanVideo-1.5 and LTX-2 videos are held back until the licence questions are settled.
-  Still needed for submission: graphical abstract, postal address, data link (`paper_ivc/README.md`).
+  run the upload. HunyuanVideo-1.5: no figure shows its frames any more (Figs. 4 and 5 redrawn, captions and
+  limitations say why) and its videos stay out of the release. 2026-12-05: LTX-2 treated the same way, as a
+  precaution (authors' decision; no email to Lightricks): Fig. 4 tracks on the input frame, Fig. 7(a) bottom
+  row redrawn by our renderer at the tracked positions, videos not released.
+  Later on 2026-12-05: graphical abstract made (`figures/graphical_abstract.{tif,pdf,png}`, `fig_graphical` in
+  `v2_figures.py`), postal address added (PO Box 34110, Education City), and `paper_ivc/cover_letter.tex`
+  rewritten for IVC (it was a template from another manuscript).
+  Still needed for submission: the data link (fill the TODOs in `main.tex` and `cover_letter.tex`), the
+  figures as separate files and the declarations form (`paper_ivc/README.md`).
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 
 ## Open items found while archiving (fix during the rewrite)
@@ -58,7 +65,9 @@ comes from, see `PROVENANCE.md`.
   the Panther v1 runs used A100 80 GB PCIe), and the step 3 repeated-draw test (119/120, 0/40), which
   was never saved. To recreate it, add a fixed-seed repeated-draw mode to `v2_design_selftest.py`.
 - Licenses (see the archive's README): HunyuanVideo-1.5 outputs may not be shown in the EU/UK/South
-  Korea, and LTX-2 has an unclear revenue clause. Resolve both before making any clips public (step 9).
+  Korea; settled 2026-12-04 (no frames in any figure, videos not released, numbers kept). LTX-2 has an
+  unclear revenue clause; settled 2026-12-05 the same way as a precaution (no generated frame in any
+  figure, videos not released, numbers kept). Whether HBKU may use LTX-2 without a paid licence was not asked.
   The appendix's "DynamiCrafter weights: research/non-commercial" is the model-card wording; the weight
   repos themselves carry an Apache-2.0 file.
 

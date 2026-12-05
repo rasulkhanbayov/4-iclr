@@ -866,3 +866,82 @@ None of these papers was added to `refs.bib` or the paper; they are named only i
 - Registry: anchors updated for the abstract and spelling lines. `PROVENANCE.md` regenerated: 1,379 entries,
   1,335 match, all `ivc:` entries pass, and only the 8 known MISMATCHes in the WACV `paper/` remain.
   `paper_ivc/main.pdf` rebuilt: 38 pages, no undefined references, the same two overfull boxes (lines 64, 425).
+
+## 2026-12-04 (later) — HunyuanVideo-1.5 frames removed from the figures (authors: "okay fix")
+
+- Why: the Tencent Hunyuan Community License does not cover the EU, the UK or South Korea, and §5(c) forbids
+  displaying outputs outside that territory. A journal paper is read there, so no figure may show its frames.
+- `v2_figures.py`: new `NO_FRAMES = {"hunyuan15_i2v"}` and selection rule `no_frames`.
+  - Fig. 5 (failures): models in `NO_FRAMES` are never picked. The extra-objects example is now DynamiCrafter,
+    inclined slide, μ = 0.2, up to six objects in a frame (clip 892d31453914; was HunyuanVideo-1.5, seven). The
+    other four examples are unchanged.
+  - Fig. 4 (trackers): all five disagreeing clips are still shown. HunyuanVideo-1.5's tracks are drawn on our own
+    input frame (labelled "input frame") instead of its generated frames. The input frame's ball sits within
+    0.5 px of both tracks' first point. The manifest records `background` for every clip.
+- `main.tex`: both captions say so; the limitations sentence replaces the TODO: its license does not cover the
+  EU, the UK or South Korea, no figure shows its frames, its videos are left out of the data release, and its
+  numbers are reported like every other generator's.
+- Release builder: the card now gives the reason each model's videos are held back (HunyuanVideo-1.5: licence
+  territory; LTX-2: confirming with the licensor). `--refresh-card` now re-stages and re-hashes every file except
+  the videos (4 s), so code edits reach the staging without re-hashing 18 GB. All 167 non-video files pass
+  `sha256sum -c`; the private-string scan is clean.
+- Fixed a slip from earlier today: the Sora URL ran 90 pt into the margin of the references; URLs now break at
+  hyphens (one preamble line).
+- Registry: the Fig. 5 entry (same id) now checks "six" for the DynamiCrafter clip; four claim checks appended at
+  the end of `build_ivc_main` (so no other id moves): tracker background, no HunyuanVideo-1.5 clip in Fig. 5, no
+  figure shows its generated frames, and its videos are in the builder's default hold list.
+- LTX-2 is unchanged: its frames stay in Figs. 4 and 7 and its videos stay held back until the HBKU office and
+  Lightricks answer.
+- Backups of every changed file: scratchpad `before_hunyuan/` (session-only).
+- Result: `PROVENANCE.md` regenerated: 1,383 entries, 1,339 match, no errors, all `ivc:` entries pass, only the 8
+  known MISMATCHes in the WACV `paper/`. `paper_ivc/main.pdf` rebuilt: 38 pages, no undefined references, the
+  URL overflow gone, the same two small overfull boxes (2.6 and 3.9 pt). Staging refreshed after the registry
+  edit; all non-video files pass `sha256sum -c`.
+
+## 2026-12-05 — LTX-2 frames removed from the figures too (authors: "no, remove it as well")
+
+- The authors chose not to write to Lightricks or the HBKU office and to treat LTX-2 like HunyuanVideo-1.5, as a
+  precaution: no figure shows its generated frames, its videos are not released, its numbers stay.
+- `v2_figures.py`: `NO_FRAMES = {"hunyuan15_i2v", "ltx2"}`; rule `no_frames` extended.
+  - Fig. 4: the LTX-2 slide clip's tracks are drawn on our input frame, as for HunyuanVideo-1.5. The "input frame"
+    label moved to the right, clear of the tracks.
+  - Fig. 7(a): LTX-2 stays the subject (the frame channel's one faithful model). The bottom row is drawn by our
+    renderer at the ball positions tracked in each clip (row label "generated, tracked"); the given-frame shading
+    still uses the clip's own frame indices. The manifest records `generated_row: redrawn_from_track`.
+  - Fig. 5: unchanged (no LTX-2 clip was picked).
+- `main.tex`: Fig. 4 and Fig. 5 captions name both models; Fig. 7's caption says the bottom row is redrawn; the
+  limitations add "As a precaution, LTX-2 is treated the same way. The numbers of both are reported like those of
+  every other generator."
+- Release card: LTX-2's reason now reads "withheld as a precaution regarding its licence terms" (no longer says
+  we are asking the licensor). Staging refreshed; non-video files verified.
+- Registry: the two caption checks now cover both models (same ids); two claim checks appended after the last
+  existing entry (LTX-2 treated the same way; Fig. 7 bottom row redrawn).
+- Open, not asked: whether HBKU may use LTX-2 at all without a paid licence (the revenue clause). Removing frames
+  does not answer that question.
+- Backups: scratchpad `before_ltx2/` (session-only).
+- Result: `PROVENANCE.md` regenerated: 1,385 entries, 1,341 match, no errors, all `ivc:` entries pass, only the 8
+  known MISMATCHes in the WACV `paper/`. `paper_ivc/main.pdf` rebuilt: 38 pages, no undefined references.
+
+## 2026-12-05 (later) — graphical abstract, postal address, cover letter
+
+- Graphical abstract (IVC requires one): `fig_graphical` in `v2_figures.py` writes
+  `figures/graphical_abstract.{pdf,png,tif}`, 13 x 6 cm, 3071 x 1417 px at 600 dpi (IVC: at least 1328 px wide,
+  readable at 13 cm; TIFF/EPS/PDF preferred). Three panels:
+  1. the input frame and the two ways of asking (text, frames). The quoted words "…acceleration 25.0 meters per
+     second squared…" are asserted to be in the shown clip's own prompt;
+  2. physics vs generated strobe for the teaser's Wan2.2-I2V-A14B clip (765150c12cf2) at g = 25, recovered 0.17;
+  3. the teaser medians of the nine text-channel models and LTX-2's frame-channel medians (beta = 0.92).
+  All values are read from the `teaser` and `frame` manifest entries; the manifest gets a `graphical` key. It
+  asserts that the shown clip's model is not in `NO_FRAMES` (no HunyuanVideo-1.5 or LTX-2 frames). First render
+  fixed for overlaps (label on the floor strip, values on the strobes, the "eight of nine" note on the
+  HunyuanVideo-1.5 line, which is now labeled "one partial exception", the paper's wording).
+- `main.tex` affiliation: `addressline={PO Box 34110, Education City}` (authors). PDF now 39 pages (was 38).
+- `paper_ivc/cover_letter.tex` held a template from another manuscript (a glaucoma scoping review for BMJ Health
+  & Care Informatics). Rewritten for IVC in the same layout: title, both authors, postal address, the protocol and
+  findings, fit to the journal, data release (the URL is a red TODO, like `main.tex`'s), the declarations
+  (original, not under consideration elsewhere, no competing interests, no funding, AI use declared in the
+  manuscript). Every number is copied from the abstract. One page. The WACV rejection is not mentioned.
+  Original backed up in scratchpad `before_coverletter/` (session-only).
+- Result: `PROVENANCE.md` regenerated: 1,385 entries, 1,341 match, no errors, all `ivc:` entries pass, only the
+  8 known MISMATCHes in the WACV `paper/`. Staging refreshed (167 non-video files re-hashed, all pass
+  `sha256sum -c`).

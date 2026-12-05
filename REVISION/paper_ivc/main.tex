@@ -9,6 +9,7 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs,array,graphicx,xcolor}
 \usepackage[hidelinks]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\-}   % long URLs in the references break at hyphens
 \usepackage{siunitx}
 \usepackage{lineno}
 \graphicspath{{../figures/}}
@@ -33,6 +34,7 @@
 \author[1]{Hasan Kurban}
 \cortext[cor1]{Corresponding author.}
 \affiliation[1]{organization={College of Science and Engineering, Hamad Bin Khalifa University},
+                addressline={PO Box 34110, Education City},
                 city={Doha},
                 country={Qatar}}
 
@@ -437,8 +439,9 @@ which restitution is read from bounce peaks a few pixels apart.
 \caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks
 over the fitted frames, drawn on the clip's frames overlaid with earlier frames fainter (blob centroid dark
 blue, CoTracker3 gold, a dot at the last tracked position), with the requested value (purple) and the estimate
-of each tracker. (b) The fitted coordinate over time; dotted lines mark where each tracker detects floor
-contact.}
+of each tracker. For HunyuanVideo-1.5 and LTX-2 the tracks are drawn on the input frame instead, because
+their generated frames are not shown (Section~\ref{sec:discussion}). (b) The fitted coordinate over time; dotted
+lines mark where each tracker detects floor contact.}
 \label{fig:trackers}
 \end{figure}
 
@@ -496,14 +499,15 @@ system; its estimator needs at least two clean bounces.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig_failures.pdf}
-\caption{One example per validity failure: extra objects (HunyuanVideo-1.5, up to seven
+\caption{One example per validity failure: extra objects (DynamiCrafter, up to six
 in a frame), the ball growing (DynamiCrafter, area up to 78.9 times its first-frame area), a moving floor line
 (CogVideoX-5B, 8\,px), no motion (DynamiCrafter, at most 0.1\,px), and a clean single ball whose motion does
 not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$). Left: the failure, request, generator, system and clip
 length $T$. Middle: the simulator for the same request and scene seed (reference; for the projectile, the first
 frame's ball dropped from rest) and the generated clip, at six equal times over $T$; red boxes mark each object
 the shape check counts, dashed red lines a moved floor line. Right: the quantity the check measures in the
-reference and in the generated clip, its pass rule, and the label. The dotted box groups the two shape failures.}
+reference and in the generated clip, its pass rule, and the label. The dotted box groups the two shape failures.
+No HunyuanVideo-1.5 or LTX-2 clip is shown (Section~\ref{sec:discussion}).}
 \label{fig:failures}
 \end{figure}
 
@@ -653,6 +657,7 @@ inserting a bounce in 33 of 112 projectile clips.
 \includegraphics[width=\textwidth]{fig_frame.pdf}
 \caption{Frame channel. (a) LTX-2 clips with nine given frames, at $g$ = 1.6, 9.8 and 25: the simulator's own
 1\,s clip for the same request (top) and the generated clip (bottom), at five equal times from 0 to 0.96\,s;
+the bottom row is redrawn by our renderer at the ball positions tracked in the clip (Section~\ref{sec:discussion});
 shaded: given frames. Recovered $\hat g$ = 1.47, 9.58 and 23.77. (b) Median
 recovered $\hat g$ against requested $g$, valid clips, frame channel (solid, filled markers) and the same
 generator in the text channel (dotted, open markers); dashed: $\hat g = g$. (c, d) Pair mode, $g=15$: tracked
@@ -708,8 +713,10 @@ scene/noise split rests on four levels of each factor, which limits the precisio
 (\ref{app:decomp}). Clip-level bootstrap intervals ignore the clustering of clips by seed, which is
 why the frame-channel claim also uses a sweep-level interval. Three validity rules and two sensitivity
 analyses were defined after inspecting data; they are marked as such, and neither sensitivity analysis
-changes a conclusion. The photo prompt was corrected after a pilot, before the main photo run. HunyuanVideo-1.5's outputs may not be shown in some jurisdictions under its license
-\todo{resolve before releasing clips}.
+changes a conclusion. The photo prompt was corrected after a pilot, before the main photo run. HunyuanVideo-1.5's license does not
+cover the European Union, the United Kingdom or South Korea and forbids showing its outputs there, so no
+figure shows its generated frames and its videos are left out of the data release. As a precaution, LTX-2 is
+treated the same way. The numbers of both are reported like those of every other generator.
 
 %% ============================================================================================================
 \section{Conclusion}

@@ -2928,9 +2928,10 @@ def build_ivc_main():
         "96 of 96", lambda: all(MT(f"{m}/inclined_slide")["n_valid"] == MT(f"{m}/inclined_slide")["n_clips"] == 96
                                 for m in ("hunyuan15_i2v", "ltx2")), MTJ, "n_valid / n_clips", kind="claim")
     fl = lambda k: byid("main_text", man("failures")[k]["model"], man("failures")[k]["clip_id"])
-    add(D, "\\caption{One example per validity failure: extra objects (HunyuanVideo-1.5, up to seven",
-        "seven", lambda: fl("multiple_objects")["max_components"] if man("failures")["multiple_objects"]["model"] ==
-        "hunyuan15_i2v" else -1, MAN, "max_components of the shown clip", kind="int")
+    add(D, "\\caption{One example per validity failure: extra objects (DynamiCrafter, up to six",
+        "six", lambda: fl("multiple_objects")["max_components"] if man("failures")["multiple_objects"]["model"] ==
+        "dynamicrafter" else -1, MAN, "max_components of the shown clip (HunyuanVideo-1.5 excluded, 2026-12-04)",
+        kind="int")
     add(D, "in a frame), the ball growing (DynamiCrafter, area up to 78.9 times its first-frame area), a moving floor line",
         "78.9", lambda: fl("unstable_size")["max_area_ratio"], MAN, "max_area_ratio of the shown DynamiCrafter clip")
     a = "(CogVideoX-5B, 8\\,px), no motion (DynamiCrafter, at most 0.1\\,px), and a clean single ball whose motion does"
@@ -3361,6 +3362,36 @@ def build_ivc_main():
         "0.92", lambda: fan()["ltx2/projectile"]["beta_in"] if abs(fan()["ltx2/projectile"]["beta_in"]
                                                                    - man("frame")["beta_in"]) < 1e-6 else -1,
         "results_v2/main_frame_analysis.json; = manifest frame.beta_in", "beta_in, LTX-2 projectile")
+    # ---- HunyuanVideo-1.5 license (2026-12-04): none of its generated frames in a figure, videos held back -----
+    HY, HIDE = "hunyuan15_i2v", {"hunyuan15_i2v", "ltx2"}
+    add(D, "of each tracker. For HunyuanVideo-1.5 and LTX-2 the tracks are drawn on the input frame instead, because",
+        "drawn on the input frame", lambda: all((c["background"] == "input_frame") == (c["model"] in HIDE)
+                                                for c in man("trackers")["shown"]), MAN,
+        "trackers.shown[*].background", kind="claim")
+    add(D, "No HunyuanVideo-1.5 or LTX-2 clip is shown (Section~\\ref{sec:discussion}).}", "no HunyuanVideo-1.5 or LTX-2 clip",
+        lambda: all(v["model"] not in HIDE for v in man("failures").values()), MAN, "failures[*].model", kind="claim")
+    a = "figure shows its generated frames and its videos are left out of the data release. As a precaution, LTX-2 is"
+    add(D, a, "no figure shows its generated frames",
+        lambda: all(man(k)["model"] != HY for k in ("teaser", "pipeline", "photo", "frame"))
+        and all(v["model"] != HY for v in man("failures").values())
+        and all(c["background"] == "input_frame" for c in man("trackers")["shown"] if c["model"] in HIDE),
+        MAN, "model of every figure that shows generated frames", kind="claim")
+    add(D, a, "videos left out of the data release",
+        lambda: 'HOLD_DEFAULT = ["hunyuan15_i2v"' in open(F("rev", "archive/release_to_hf.py")).read(),
+        "archive/release_to_hf.py HOLD_DEFAULT", "default hold list", kind="claim")
+    # LTX-2 too (2026-12-05, authors' decision); appended so no earlier id moves
+    a = "treated the same way. The numbers of both are reported like those of every other generator."
+    add(D, a, "treated the same way",
+        lambda: all(man(k)["model"] not in HIDE for k in ("teaser", "pipeline", "photo"))
+        and all(c["generated_row"] == "redrawn_from_track" for c in man("frame")["clips"])
+        and all(v["model"] not in HIDE for v in man("failures").values())
+        and all(c["background"] == "input_frame" for c in man("trackers")["shown"] if c["model"] in HIDE)
+        and 'HOLD_DEFAULT = ["hunyuan15_i2v", "ltx2"]' in open(F("rev", "archive/release_to_hf.py")).read(),
+        MAN, "no LTX-2 generated frame in any figure; videos in the builder's default hold list", kind="claim")
+    add(D, "the bottom row is redrawn by our renderer at the ball positions tracked in the clip (Section~\\ref{sec:discussion});",
+        "redrawn at the tracked positions", lambda: man("frame")["model"] in HIDE and
+        all(c["generated_row"] == "redrawn_from_track" for c in man("frame")["clips"]), MAN,
+        "frame.clips[*].generated_row", kind="claim")
 
 
 def main():

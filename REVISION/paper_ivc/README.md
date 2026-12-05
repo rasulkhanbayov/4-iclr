@@ -24,7 +24,10 @@ The WACV paper in `paper/` is unchanged.
 Authors only:
 - Done 2026-12-03: authors, shared affiliation (HBKU, Doha), corresponding author (Rasul Khanbayov), CRediT
   roles, no competing interests, no funding, no acknowledgements section.
-- Data availability: release URL (plan step 9 not done; HunyuanVideo-1.5 and LTX-2 license questions first).
+- Data availability: release URL (step 9 builder ready, upload by the authors). HunyuanVideo-1.5 settled
+  2026-12-04: no figure shows its frames (Figs. 4 and 5; `NO_FRAMES` in `v2_figures.py`) and its videos are not
+  released. LTX-2 the same way since 2026-12-05 (precaution, authors' decision): Fig. 4 tracks on the input
+  frame, Fig. 7(a) redrawn by our renderer at the tracked positions, videos not released.
 - Generative-AI declaration: wording confirmed by the authors 2026-12-03.
 - Figure 2 (pipeline): done 2026-12-03 (`fig_pipeline` in `v2_figures.py`), redrawn the same day as four
   numbered panels with both channels, both seeds, the validity checks in order and the reported metrics; real
@@ -37,9 +40,15 @@ Authors only:
   most 85 characters, word count 4,500-7,500 excluding references, captions, tables and everything after the
   references (about 5,500; appendices are after the references), appendix tables numbered per appendix
   (Table B.1, D.1, ...), numbered references in order of citation, the declarations in the required order and
-  wording, American spelling throughout. Still open: a graphical abstract (required; at least 1328 px wide,
-  readable at 13 cm), the affiliation's postal address, the research-data link (Option C: deposit the data
-  and link it at submission), and at submission the figures as separate files plus the declarations form.
+  wording, American spelling throughout. Done 2026-12-05: the graphical abstract
+  (`../figures/graphical_abstract.{tif,pdf,png}`, 13 x 6 cm, 3071 x 1417 px at 600 dpi; `fig_graphical` in
+  `v2_figures.py`, values read from the teaser and frame manifest entries) and the affiliation's postal address
+  (PO Box 34110, Education City). Still open: the research-data link (Option C: deposit the data and link it at
+  submission; also fill the TODO in `cover_letter.tex`), and at submission the figures as separate files plus
+  the declarations form.
+- `cover_letter.tex` (2026-12-05): rewritten for IVC; it held a template from another manuscript. One page,
+  same layout; every number is copied from the abstract; the dataset URL is a red TODO. Build with tectonic as
+  for `main.tex`.
 - Proposition in Appendix C: done. Parts (i)-(iii) adapted from the WACV appendix (Sec. S3), part (iv) new;
   checked 2026-12-03 at the authors' request (analytic re-derivation + `experiments/v2_prop_check.py`).
 

@@ -56,6 +56,10 @@ MODELS = {  # id -> name in the paper
     "hunyuan15_i2v": "HunyuanVideo-1.5", "cosmos2_2b": "Cosmos-Predict2-2B",
 }
 HOLD_DEFAULT = ["hunyuan15_i2v", "ltx2"]
+HOLD_REASON = {  # why each held model's videos are left out (shown on the card)
+    "hunyuan15_i2v": "its licence does not cover the EU, the UK or South Korea and forbids showing its outputs there",
+    "ltx2": "withheld as a precaution regarding its licence terms",
+}
 RESULTS_SKIP_DIRS = {"dryruns"}
 RESULTS_SKIP_FILES = lambda f: f.startswith("STEP") or f == "PHOTO_CHECK.md"  # internal notes, cluster paths
 CODE_SKIP_DIRS = {"preview3", "__pycache__", ".cache"}
@@ -192,9 +196,10 @@ def card(stats, files, hold):
     n_vid = sum(s["videos"] for s in stats)
     vid_gb = sum(os.path.getsize(p) for r, p in files if r.endswith(".mp4")) / 1e9
     held = [m for m in hold if any(s["model"] == m for s in stats)]
-    held_clips = sum(s["clips"] for s in stats if s["model"] in held)
-    held_txt = (f"Videos of {', '.join(MODELS[m] for m in held)} ({held_clips:,} clips) are not included yet; "
-                "their records are. See *Generators and their terms*." if held else "All videos are included.")
+    held_txt = ("Videos not included (their records are; see *Generators and their terms*): " + "; ".join(
+        f"{MODELS[m]} ({sum(s['clips'] for s in stats if s['model'] == m):,} clips): "
+        f"{HOLD_REASON.get(m, 'withheld because of its licence terms')}" for m in held) + "."
+        if held else "All videos are included.")
     keys = sorted({k for s in stats for k in s["keys"]})
     fields = "\n".join(f"| `{k}` | {FIELD_DOC.get(k, 'see `code/experiments/v2_run.py` and `v2_rescore.py`')} |"
                        for k in keys)
@@ -225,6 +230,24 @@ def scan_private(staging, files):
     return hits
 
 
+def stage_file(staging, repo_path, local):
+    """A symlink to the original, or for CODE_SUBST files a copy with the cluster defaults replaced."""
+    dst = os.path.join(staging, repo_path)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.lexists(dst):
+        os.remove(dst)
+    rel = repo_path[len("code/"):] if repo_path.startswith("code/") else None
+    if rel in CODE_SUBST:
+        src = open(local).read()
+        for old, new in CODE_SUBST[rel]:
+            assert src.count(old) == 1, f"{rel}: expected one {old}"
+            src = src.replace(old, new)
+        with open(dst, "w") as f:
+            f.write(src)
+    else:
+        os.symlink(os.path.realpath(local), dst)
+
+
 def build(staging, hold):
     if os.path.exists(staging):
         if not os.path.exists(os.path.join(staging, MARKER)):
@@ -237,18 +260,7 @@ def build(staging, hold):
     for repo_path, local in files:
         assert repo_path not in seen, repo_path
         seen.add(repo_path)
-        dst = os.path.join(staging, repo_path)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        rel = repo_path[len("code/"):] if repo_path.startswith("code/") else None
-        if rel in CODE_SUBST:
-            src = open(local).read()
-            for old, new in CODE_SUBST[rel]:
-                assert src.count(old) == 1, f"{rel}: expected one {old}"
-                src = src.replace(old, new)
-            with open(dst, "w") as f:
-                f.write(src)
-        else:
-            os.symlink(os.path.realpath(local), dst)
+        stage_file(staging, repo_path, local)
     text, undocumented = card(stats, files, hold)
     with open(os.path.join(staging, "README.md"), "w") as f:
         f.write(text)
@@ -295,7 +307,8 @@ def main():
                     help=f"models whose videos are left out (default: {' '.join(HOLD_DEFAULT)}); give none to include all")
     ap.add_argument("--reuse-staging", action="store_true", help="resume an interrupted upload with the same staging")
     ap.add_argument("--refresh-card", action="store_true",
-                    help="rewrite only README.md (and its manifest line) in an existing staging, after editing the card")
+                    help="in an existing staging, re-stage and re-hash every file except the videos (after editing the "
+                         "card or the code; seconds instead of re-hashing 18 GB)")
     ap.add_argument("--upload", action="store_true", help="create the repo PRIVATE and upload")
     ap.add_argument("--check", action="store_true", help="compare HF with the local manifest")
     ap.add_argument("--publish", action="store_true", help="make the repo public (after checking it on HF)")
@@ -323,20 +336,31 @@ def main():
         if not (os.path.exists(os.path.join(a.staging, MARKER)) and os.path.exists(man)):
             sys.exit(f"no finished staging at {a.staging}; run without --refresh-card first")
         files, stats = plan(hold)
+        old = {ln.rstrip("\n").split("  ", 1)[1]: ln for ln in open(man)}
+        planned = {r for r, _ in files}
+        if {r for r in old if r.endswith(".mp4")} != {r for r in planned if r.endswith(".mp4")}:
+            sys.exit("the set of videos changed (e.g. --hold-videos); rebuild without --refresh-card")
+        small = [(r, p) for r, p in files if not r.endswith(".mp4")]
+        gone = [r for r in old if not r.endswith(".mp4") and r != "README.md" and r not in planned]
+        for r in gone:
+            os.remove(os.path.join(a.staging, r))
+        for r, p in small:
+            stage_file(a.staging, r, p)
         text, undocumented = card(stats, files, hold)
         readme = os.path.join(a.staging, "README.md")
         with open(readme, "w") as f:
             f.write(text)
-        hits = scan_private(a.staging, [("README.md", readme)])
+        small.append(("README.md", readme))
+        hits = scan_private(a.staging, small)
         if hits:
-            sys.exit(f"README.md contains a private string: {hits}")
-        redo = ["README.md"] + [f"code/{rel}" for rel in CODE_SUBST]
-        lines = [ln for ln in open(man) if ln.rstrip("\n").split("  ", 1)[1] not in redo]
-        lines += [f"{sha256(os.path.join(a.staging, r))}  {r}\n" for r in redo]
+            sys.exit(f"{len(hits)} staged file(s) contain a private string: {hits[:10]}")
+        lines = [ln for r, ln in old.items() if r.endswith(".mp4")]
+        lines += [f"{sha256(os.path.join(a.staging, r))}  {r}\n" for r, _ in small]
         with open(man + ".partial", "w") as f:
             f.writelines(sorted(lines, key=lambda ln: ln.split("  ", 1)[1]))
         os.replace(man + ".partial", man)
-        print(f"README.md rewritten; record fields documented as 'see code': {', '.join(undocumented) or 'none'}")
+        print(f"re-staged and re-hashed {len(small)} files (all but the {len(lines) - len(small)} videos); "
+              f"removed {len(gone)}; record fields documented as 'see code': {', '.join(undocumented) or 'none'}")
         return
 
     if a.reuse_staging and os.path.exists(os.path.join(a.staging, "MANIFEST.sha256")):

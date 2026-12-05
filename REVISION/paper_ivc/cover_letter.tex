@@ -1,0 +1,170 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[left=1.85cm,right=1.85cm,top=1.45cm,bottom=1.45cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{libertinus}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{parskip}
+
+\definecolor{Navy}{HTML}{17324D}
+\definecolor{Teal}{HTML}{247C83}
+\definecolor{Ink}{HTML}{27313A}
+\definecolor{Muted}{HTML}{66727C}
+\definecolor{Pale}{HTML}{F2F6F7}
+\definecolor{PaleBlue}{HTML}{EDF4F6}
+\definecolor{Rule}{HTML}{D8E2E6}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=Teal,
+  linkcolor=Navy
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.48em}
+\setlength{\emergencystretch}{2em}
+\linespread{1.02}
+\pagestyle{empty}
+\raggedbottom
+
+\newcommand{\smallcapslabel}[1]{%
+  {\fontsize{8.4}{10}\selectfont\bfseries\color{Teal}\MakeUppercase{#1}}%
+}
+% Red marks: fill before submission (same item as the TODOs in main.tex).
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+% Every number below is copied from the abstract of main.tex (registered in PROVENANCE.md, ids ivc:NNN).
+
+\begin{document}
+
+% =========================================================
+% COVER LETTER
+% =========================================================
+
+\begin{tabularx}{\textwidth}{@{}X>{\raggedleft\arraybackslash}p{4.4cm}@{}}
+
+\smallcapslabel{Submission cover letter}
+&
+{\small\color{Muted} \today}
+\\[0.18em]
+
+{\Large\bfseries\color{Navy}
+Image and Vision Computing}
+&
+\\
+
+\end{tabularx}
+
+\vspace{0.55em}
+{\color{Rule}\rule{\textwidth}{0.7pt}}
+\vspace{0.75em}
+
+{\smallcapslabel{Manuscript}}\\[0.18em]
+
+{\fontsize{14.2}{17}\selectfont\bfseries\color{Navy}
+PhysWeep: measuring whether image-to-video generators\\
+realize a requested physical parameter\par}
+
+\vspace{0.55em}
+
+\begin{tcolorbox}[
+  colback=PaleBlue,
+  colframe=PaleBlue,
+  boxrule=0pt,
+  arc=1.2mm,
+  left=3mm,
+  right=3mm,
+  top=1.9mm,
+  bottom=1.9mm
+]
+
+\begin{tabularx}{\textwidth}
+{@{}>{\centering\arraybackslash}X
+>{\centering\arraybackslash}X
+>{\centering\arraybackslash}X@{}}
+
+{\bfseries\color{Navy} 9}
+{\small open image-to-video generators}
+&
+{\bfseries\color{Navy} 2,736}
+{\small text-conditioned clips}
+&
+{\bfseries\color{Navy} 24 of 24}
+{\small slope intervals contain zero}
+
+\end{tabularx}
+
+\end{tcolorbox}
+
+\vspace{0.35em}
+
+Dear Editors,
+
+We submit our manuscript,
+``\textbf{PhysWeep: measuring whether image-to-video generators realize a requested physical parameter},''
+for consideration as a research article in \textit{Image and Vision Computing}.
+
+Image-to-video generators are increasingly used as controllable simulators, for example to produce training
+data or to illustrate physical behavior. The benchmarks that evaluate them ask whether a clip looks
+physically plausible. They do not ask whether the clip realizes the physical parameter that was requested,
+and a clip can look plausible while realizing a very different value. PhysWeep measures this directly. A
+known parameter (gravity, restitution or friction) drives a rendered scene, the generator is asked to
+realize it through a text prompt or through conditioning frames, and the parameter is recovered from the
+pixels by tracking and a closed-form physical fit. A recovery counts only if the clip passes validity
+checks for a single, intact object under a fixed camera, and a crossed design of request, scene and
+sampling noise attributes what the recovered value depends on.
+
+The validity checks turn out to be necessary: when we inject fragmented, duplicated or growing objects,
+they fit the physical law almost perfectly while their estimates are off by 50 to 538 percent. On nine open
+generators and 2,736 text-conditioned clips, 37 percent are valid measurements, and the recovered value does
+not follow the request. The confidence interval of the in-range slope contains zero for all 24 model and
+system pairs with enough valid clips, and the sampling noise explains the recovered value more often than
+the request does. The same holds in projectile scenes rebuilt from photographed rooms. Given conditioning
+frames instead of text, one model, LTX-2, continues a fall with the acceleration it was shown (slope 0.92,
+95\% confidence interval 0.29 to 1.46). Two vision-language plausibility raters track neither faithfulness
+nor measurement validity consistently.
+
+We believe the manuscript suits \textit{Image and Vision Computing} because its contribution is a
+quantitative evaluation method built on object tracking and motion analysis. Much of the paper is about
+when a fit to tracked motion is a valid measurement. We validate the pipeline with a simulator positive
+control, artifact injection and two independent trackers before applying it to any generator. The protocol
+needs only an image and a prompt or conditioning frames, so it can be applied to future generators,
+including those that claim physical control.
+
+We release the scenes, generated clips, tracks, validity labels, per-clip results and code
+(\todo{dataset URL}). The released records are the data the paper's numbers are computed from. The videos
+of two generators are withheld because of their license terms, while their per-clip records are included.
+
+This manuscript is original, has not been published, is not under consideration elsewhere, and has been
+approved by both authors. The authors declare no competing interests, and the work received no specific
+funding. The use of generative AI in preparing the manuscript is declared in the manuscript.
+
+Thank you for considering our manuscript for publication in \textit{Image and Vision Computing}.
+
+\vspace{0.25em}
+
+Sincerely,\\[0.18em]
+
+{\bfseries\color{Navy} Rasul Khanbayov}\\[-0.05em]
+{\small on behalf of both authors}\\[-0.05em]
+{\small College of Science and Engineering, Hamad Bin Khalifa University}\\[-0.05em]
+{\small PO Box 34110, Education City, Doha, Qatar}\\[-0.05em]
+{\small\href{mailto:rakh90100@hbku.edu.qa}
+{rakh90100@hbku.edu.qa}}
+
+\vfill
+
+{\footnotesize\color{Muted}
+Manuscript:
+\textit{PhysWeep: measuring whether image-to-video generators realize a requested physical parameter}\\
+Authors: Rasul Khanbayov and Hasan Kurban}
+
+\end{document}
