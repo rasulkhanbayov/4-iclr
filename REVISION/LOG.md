@@ -945,3 +945,28 @@ None of these papers was added to `refs.bib` or the paper; they are named only i
 - Result: `PROVENANCE.md` regenerated: 1,385 entries, 1,341 match, no errors, all `ivc:` entries pass, only the
   8 known MISMATCHes in the WACV `paper/`. Staging refreshed (167 non-video files re-hashed, all pass
   `sha256sum -c`).
+
+## 2026-12-05 (later) — dataset released; link in the paper and the cover letter
+
+- The authors ran the upload (`release_to_hf.py --upload --reuse-staging`, `--check`: missing 0, extra 0, size
+  differs 0; `--publish`). Public at https://huggingface.co/datasets/rasulkhanbayov/physweep (checked: not
+  private, not gated). HF holds one more file than the manifest lists (its own `.gitattributes`).
+- `main.tex`: contribution 4 cites the release; Data availability gives the URL, says the HunyuanVideo-1.5 and
+  LTX-2 videos are not included but their per-clip records are, and keeps the model-weights sentence.
+- `refs.bib`: data reference `khanbayov2026physweepdata` (authors, title + "[dataset]", Hugging Face, 2026, URL),
+  the format of the IVC guide's example. No DOI yet; add a `doi` field if one is generated in the HF settings.
+- URL breaking: `xurl` fixed a 40 pt overflow in Data availability but broke references mid-word ("physwee|p",
+  "as-w|orld"); reverted to the hyphen hack and moved the URL so the paragraph breaks at a slash. Overfull boxes:
+  the same two small old ones. PDF 39 pages, no undefined references.
+- `cover_letter.tex`: dataset URL filled in (still one page).
+- Registry: one claim check appended (`ivc:331`, "are not included"): the uploaded manifest has no `.mp4` of
+  either model and has both models' `clips.jsonl`.
+- Staging refreshed (the registry change is in the released `code/`), so HF is one file behind
+  (`code/experiments/reproduce_numbers.py`) until the authors re-run the upload.
+- Result: `PROVENANCE.md` regenerated: 1,386 entries, no errors, all `ivc:` entries pass, only the 8 known
+  MISMATCHes in the WACV `paper/`.
+- Later: the authors re-ran the upload (HF now has the staged `reproduce_numbers.py`, same size; new revision
+  13626ed) and generated DOI 10.57967/hf/12184 (checked: it resolves to the dataset page). `refs.bib`: the data
+  reference now has `doi` instead of `url` (renders "doi:10.57967/hf/12184", like the other DOI references); the
+  URL stays in Data availability. PDF 39 pages, the same two small overfull boxes. `main.tex` unchanged, so
+  `PROVENANCE.md` needs no rerun.

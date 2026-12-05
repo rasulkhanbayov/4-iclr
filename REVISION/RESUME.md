@@ -46,8 +46,10 @@ comes from, see `PROVENANCE.md`.
   Later on 2026-12-05: graphical abstract made (`figures/graphical_abstract.{tif,pdf,png}`, `fig_graphical` in
   `v2_figures.py`), postal address added (PO Box 34110, Education City), and `paper_ivc/cover_letter.tex`
   rewritten for IVC (it was a template from another manuscript).
-  Still needed for submission: the data link (fill the TODOs in `main.tex` and `cover_letter.tex`), the
-  figures as separate files and the declarations form (`paper_ivc/README.md`).
+  Dataset released 2026-12-05 (the authors ran the upload): https://huggingface.co/datasets/rasulkhanbayov/physweep,
+  public; the link is in `main.tex` (contributions, Data availability, reference [dataset]) and the cover letter.
+  DOI 10.57967/hf/12184 is in the reference. Still needed for submission: the figures as separate files and
+  the declarations form (`paper_ivc/README.md`).
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
 
 ## Open items found while archiving (fix during the rewrite)
